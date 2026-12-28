@@ -8,6 +8,8 @@ log = logging.getLogger(__name__)
 
 
 class MockFlash:
+    live = False
+
     def on(self, safety_ms: int | None = None) -> None:
         log.info("FLASH ON (safety=%s)", safety_ms)
 
