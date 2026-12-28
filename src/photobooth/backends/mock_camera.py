@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 class MockCamera(CameraBackend):
     def __init__(self, cfg: dict) -> None:
         self._mirror = bool(cfg.get("camera", {}).get("mirror", True))
+        self._mirror_still = bool(cfg.get("camera", {}).get("mirror_still", self._mirror))
         self._callback: Optional[Callable[[np.ndarray], None]] = None
         self._running = False
         self._t0 = time.time()
@@ -51,7 +52,7 @@ class MockCamera(CameraBackend):
         w, h = (1920, 1080)
         frame = np.zeros((h, w, 3), dtype=np.uint8)
         frame[:, :] = (40, 80, 160)
-        if self._mirror:
+        if self._mirror_still:
             frame = frame[:, ::-1, :]
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         import cv2

@@ -13,10 +13,14 @@ from photobooth.backends.camera import CameraBackend
 
 log = logging.getLogger(__name__)
 
+_READY_WINDOW_S = 3.0  # no frame for this long means "camera not available"
+_REOPEN_DELAY_S = 2.0
+_STOP_TIMEOUT_S = 12.0  # OpenCV gives up on a silent V4L2 device after 10 s
+
 
 def list_video_devices() -> list[str | int]:
     """Return candidate V4L2 device paths (preferred) or indices."""
-    paths = sorted(Path("/dev").glob("video*"), key=lambda p: p.name)
+    paths = sorted(Path("/dev").glob("video*"), key=lambda p: (len(p.name), p.name))
     if paths:
         return [str(p) for p in paths]
     return list(range(0, 6))
@@ -35,18 +39,19 @@ class V4l2Camera(CameraBackend):
         self._preview_size = tuple(cam.get("preview_size", [640, 480]))
         self._still_size = tuple(cam.get("still_size", [1920, 1080]))
         self._mirror = bool(cam.get("mirror", True))
+        self._mirror_still = bool(cam.get("mirror_still", self._mirror))
         self._preview_fps = max(1, int(cam.get("preview_fps", 12)))
         self._still_warmup_frames = max(1, int(cam.get("still_warmup_frames", 3)))
         self._opened_device: str | int | None = None
         self._opened_fourcc: str = self._fourcc or "MJPG"
-        self._cap: Optional[cv2.VideoCapture] = None
         self._still_cap: Optional[cv2.VideoCapture] = None
         self._callback: Optional[Callable[[np.ndarray], None]] = None
-        self._thread: Optional[threading.Thread] = None
-        self._running = False
-        self._still_armed = False
+        # Guards the preview thread and the still handle; the device has one user at a time.
         self._lock = threading.Lock()
-        self._was_preview_running = False
+        self._thread: Optional[threading.Thread] = None
+        self._stop = threading.Event()
+        self._preview_wanted = False
+        self._last_frame_at = float("-inf")
 
     def _device_candidates(self) -> list[str | int]:
         raw = self._device_cfg
@@ -104,7 +109,7 @@ class V4l2Camera(CameraBackend):
         size = size or self._preview_size
         devices = self._device_candidates()
         fourccs = self._fourcc_candidates()
-        log.info("Camera probe devices=%s fourccs=%s size=%s", devices, fourccs, size)
+        log.debug("Camera probe devices=%s fourccs=%s size=%s", devices, fourccs, size)
 
         # Prefer previously working combo when reopening for stills/preview restart.
         ordered_devices = list(devices)
@@ -168,62 +173,74 @@ class V4l2Camera(CameraBackend):
                 return cap
         return self._open(size)
 
+    def is_ready(self) -> bool:
+        return time.monotonic() - self._last_frame_at < _READY_WINDOW_S
+
     def start_preview(self) -> None:
+        """Start the preview thread. It keeps trying until a camera shows up."""
         with self._lock:
-            if self._running:
-                return
+            self._preview_wanted = True
             self._start_preview_locked()
 
-    def _loop(self) -> None:
-        interval = 1.0 / float(self._preview_fps)
-        next_frame = time.monotonic()
-        fail_streak = 0
-        while self._running:
-            cap = self._cap
-            if cap is None:
-                time.sleep(0.05)
-                continue
-            try:
-                ok, frame = cap.read()
-            except cv2.error as exc:
-                fail_streak += 1
-                log.warning("Camera read error (%s); streak=%d", exc, fail_streak)
-                ok, frame = False, None
-            if not ok or frame is None or getattr(frame, "size", 0) == 0:
-                fail_streak += 1
-                if fail_streak >= 8:
-                    self._reconnect_preview()
-                    fail_streak = 0
-                else:
-                    time.sleep(0.05)
-                continue
-            fail_streak = 0
-            if self._mirror:
-                frame = cv2.flip(frame, 1)
-            cb = self._callback
-            if cb:
-                cb(frame)
-            now = time.monotonic()
-            sleep_for = next_frame - now
-            if sleep_for > 0:
-                time.sleep(sleep_for)
-            next_frame = time.monotonic() + interval
+    def _start_preview_locked(self) -> None:
+        if self._thread is not None or not self._preview_wanted:
+            return
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, args=(self._stop,), daemon=True)
+        self._thread.start()
 
-    def _reconnect_preview(self) -> None:
-        log.warning("Reconnecting camera preview…")
-        old = self._cap
-        self._cap = None
-        if old is not None:
-            try:
-                old.release()
-            except Exception:
-                pass
+    def _stop_preview_locked(self, timeout: float = _STOP_TIMEOUT_S) -> None:
+        thread, self._thread = self._thread, None
+        if thread is None:
+            return
+        self._stop.set()
+        thread.join(timeout=timeout)
+        if thread.is_alive():
+            # Stuck inside the driver; it lets go of the device once the read returns.
+            log.warning("Preview thread did not stop within %.0fs", timeout)
+
+    def _loop(self, stop: threading.Event) -> None:
+        """Owns the preview handle: opens, reads, reopens and releases it."""
+        interval = 1.0 / float(self._preview_fps)
+        cap: Optional[cv2.VideoCapture] = None
+        failed_opens = 0
+        failed_reads = 0
         try:
-            self._cap = self._open_fast(self._preview_size)
-            log.info("Camera reconnected")
-        except Exception:
-            log.exception("Camera reconnect failed")
-            time.sleep(0.5)
+            while not stop.is_set():
+                if cap is None:
+                    try:
+                        cap = self._open_fast(self._preview_size)
+                        failed_opens = 0
+                    except Exception as exc:
+                        # Say it once, then only now and then: the booth may wait for hours.
+                        if failed_opens % 60 == 0:
+                            log.error("Camera not available, still trying: %s", exc)
+                        failed_opens += 1
+                        stop.wait(_REOPEN_DELAY_S)
+                    continue
+                started = time.monotonic()
+                frame = _read_frame(cap)
+                if frame is None:
+                    failed_reads += 1
+                    if failed_reads >= 8:
+                        log.warning("Camera stopped sending frames, reopening it")
+                        cap.release()
+                        cap = None
+                        failed_reads = 0
+                    else:
+                        stop.wait(0.05)
+                    continue
+                failed_reads = 0
+                self._last_frame_at = time.monotonic()
+                if self._mirror:
+                    frame = cv2.flip(frame, 1)
+                cb = self._callback
+                if cb:
+                    cb(frame)
+                stop.wait(max(0.0, interval - (time.monotonic() - started)))
+        finally:
+            if cap is not None:
+                cap.release()
 
     def set_mirror(self, enabled: bool) -> None:
         self._mirror = enabled
@@ -231,124 +248,63 @@ class V4l2Camera(CameraBackend):
     def set_frame_callback(self, callback: Callable[[np.ndarray], None]) -> None:
         self._callback = callback
 
-    def _stop_preview_locked(self) -> None:
-        self._running = False
-        if self._thread:
-            self._thread.join(timeout=2)
-            self._thread = None
-        if self._cap:
-            try:
-                self._cap.release()
-            except Exception:
-                pass
-            self._cap = None
+    def _release_still_locked(self) -> None:
+        if self._still_cap is not None:
+            self._still_cap.release()
+            self._still_cap = None
 
-    def _start_preview_locked(self) -> None:
-        self._cap = self._open_fast(self._preview_size)
-        self._running = True
-        self._thread = threading.Thread(target=self._loop, daemon=True)
-        self._thread.start()
+    def _prepare_still_locked(self) -> None:
+        t0 = time.monotonic()
+        self._stop_preview_locked()
+        self._release_still_locked()
+        cap = self._open_fast(self._still_size)
+        for _ in range(self._still_warmup_frames):
+            _read_frame(cap)
+        self._still_cap = cap
+        log.info("Still prepared in %.0fms", (time.monotonic() - t0) * 1000.0)
 
     def prepare_still(self) -> None:
         """Stop preview, open still resolution, warm up frames — before flash."""
         with self._lock:
-            t0 = time.monotonic()
-            self._was_preview_running = self._running or self._cap is not None
-            if self._running or self._thread or self._cap:
-                self._stop_preview_locked()
-            if self._still_cap is not None:
-                try:
-                    self._still_cap.release()
-                except Exception:
-                    pass
-                self._still_cap = None
-            try:
-                cap = self._open_fast(self._still_size)
-                for _ in range(self._still_warmup_frames):
-                    cap.read()
-                self._still_cap = cap
-                self._still_armed = True
-                log.info("Still prepared in %.0fms", (time.monotonic() - t0) * 1000.0)
-            except Exception:
-                self._still_armed = False
-                self._still_cap = None
-                log.exception("Still prepare failed")
-                if self._was_preview_running:
-                    try:
-                        self._start_preview_locked()
-                    except Exception:
-                        log.exception("Preview restore after prepare failure failed")
-                raise
+            self._prepare_still_locked()
 
     def resume_preview(self) -> None:
         with self._lock:
-            if self._still_cap is not None:
-                try:
-                    self._still_cap.release()
-                except Exception:
-                    pass
-                self._still_cap = None
-            self._still_armed = False
-            if self._was_preview_running and not self._running:
-                try:
-                    self._start_preview_locked()
-                except Exception:
-                    log.exception("Preview resume failed")
-            self._was_preview_running = False
+            self._release_still_locked()
+            self._start_preview_locked()
 
     def capture_still(self, path: str) -> bool:
         with self._lock:
-            armed = self._still_armed and self._still_cap is not None
-            if armed:
-                cap = self._still_cap
-                assert cap is not None
-                t0 = time.monotonic()
-                try:
-                    # One flush + grab keeps latency low while avoiding a stale buffer frame.
-                    cap.read()
-                    ok, frame = cap.read()
-                except Exception:
-                    log.exception("Armed still grab failed")
-                    ok, frame = False, None
-                log.info("Still grab took %.0fms", (time.monotonic() - t0) * 1000.0)
-            else:
-                was_running = self._running
-                if was_running or self._thread or self._cap:
-                    self._stop_preview_locked()
-                try:
-                    cap = self._open_fast(self._still_size)
-                    for _ in range(self._still_warmup_frames):
-                        cap.read()
-                    ok, frame = cap.read()
-                    cap.release()
-                except Exception:
-                    log.exception("Still capture open failed")
-                    ok, frame = False, None
-                if was_running:
-                    try:
-                        self._start_preview_locked()
-                    except Exception:
-                        log.exception("Preview restart after still failed")
-
-        if not ok or frame is None:
+            if self._still_cap is None:
+                self._prepare_still_locked()
+            t0 = time.monotonic()
+            # One flush + grab keeps latency low while avoiding a stale buffer frame.
+            _read_frame(self._still_cap)
+            frame = _read_frame(self._still_cap)
+            log.info("Still grab took %.0fms", (time.monotonic() - t0) * 1000.0)
+        if frame is None:
             return False
-        if self._mirror:
+        if self._mirror_still:
             frame = cv2.flip(frame, 1)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         return cv2.imwrite(path, frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
 
     def stop(self) -> None:
-        self._running = False
-        if self._thread:
-            self._thread.join(timeout=2)
-            self._thread = None
-        if self._still_cap:
-            self._still_cap.release()
-            self._still_cap = None
-            self._still_armed = False
-        if self._cap:
-            self._cap.release()
-            self._cap = None
+        with self._lock:
+            self._preview_wanted = False
+            self._stop_preview_locked(timeout=2)
+            self._release_still_locked()
+
+
+def _read_frame(cap: cv2.VideoCapture) -> Optional[np.ndarray]:
+    try:
+        ok, frame = cap.read()
+    except cv2.error as exc:
+        log.warning("Camera read error: %s", exc)
+        return None
+    if not ok or frame is None or getattr(frame, "size", 0) == 0:
+        return None
+    return frame
 
 
 def _is_windows() -> bool:

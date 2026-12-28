@@ -23,6 +23,10 @@ class CameraBackend(ABC):
     def set_frame_callback(self, callback: Callable[[np.ndarray], None]) -> None:
         ...
 
+    def is_ready(self) -> bool:
+        """True while the camera delivers frames."""
+        return True
+
     def prepare_still(self) -> None:
         """Do slow camera reopen / warm-up before flash. Optional."""
 
