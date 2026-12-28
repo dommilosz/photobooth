@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import logging
+import threading
 from pathlib import Path
-from threading import Lock
+from typing import Callable
 
-from PyQt5.QtCore import QThread, QTimer, Qt, pyqtSignal, QEvent
+from PyQt5.QtCore import QTimer, Qt, pyqtSignal, QEvent
 from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -27,10 +28,11 @@ from photobooth.backends.printer import PrinterBackend
 from photobooth.backends.upload import UploadBackend
 from photobooth.compose.template_composer import compose_sheet
 from photobooth.compose.template_registry import TemplateRegistry
-from photobooth.config import save_config
+from photobooth.config import save_config, settings_pin
 from photobooth.paths import app_root
 from photobooth.session import CaptureSession, SessionWorker, make_session_id
 from photobooth.ui.layout_picker import LayoutPickerWidget
+from photobooth.ui.pin_pad import PinPad
 from photobooth.ui.preview import PreviewViewport, PreviewWidget, ScaledImageLabel
 from photobooth.ui.soft_keyboard import SoftKeyboard
 from photobooth.ui.system_panel import SystemPanel
@@ -61,49 +63,14 @@ from photobooth.ui.widgets import ActionButton, CountdownOverlay, enable_touch_s
 log = logging.getLogger(__name__)
 
 
-class UploadWorker(QThread):
-    finished_ok = pyqtSignal(bool)
-
-    def __init__(self, upload: UploadBackend, session_id: str, files: dict[str, Path]) -> None:
-        super().__init__()
-        self._upload = upload
-        self._session_id = session_id
-        self._files = files
-
-    def run(self) -> None:
-        ok = self._upload.upload_session(self._session_id, self._files)
-        self.finished_ok.emit(ok)
-
-
-class ComposeWorker(QThread):
-    finished_ok = pyqtSignal(str, str)  # sheet_path, preview_path
-    failed = pyqtSignal(str)
-
-    def __init__(
-        self,
-        photos: list[Path],
-        registry: TemplateRegistry,
-        mode: str,
-        output: Path,
-    ) -> None:
-        super().__init__()
-        self._photos = photos
-        self._registry = registry
-        self._mode = mode
-        self._output = output
-
-    def run(self) -> None:
-        try:
-            sheet, preview = compose_sheet(
-                self._photos, self._registry, self._mode, self._output
-            )
-            self.finished_ok.emit(str(sheet), str(preview))
-        except Exception as e:
-            log.exception("Compose failed")
-            self.failed.emit(str(e))
+_AFTER_PRINT_MS = 30_000  # back to the start screen after a print or an error
+_PIN_TIMEOUT_MS = 30_000
+_REPRINT_DELAY_MS = 4_000  # a double tap must not cost a second sheet
 
 
 class PhotoboothApp(QWidget):
+    _call_in_ui = pyqtSignal(object)
+
     def __init__(
         self,
         cfg: dict,
@@ -112,6 +79,7 @@ class PhotoboothApp(QWidget):
         printer: PrinterBackend,
         upload: UploadBackend,
         registry: TemplateRegistry,
+        config_path: Path | None = None,
     ) -> None:
         super().__init__()
         self.cfg = cfg
@@ -120,14 +88,22 @@ class PhotoboothApp(QWidget):
         self.printer = printer
         self.upload = upload
         self.registry = registry
-        self._session_paths: list[str] = []
+        self._config_path = config_path
+        self._saved_display = dict(cfg.get("display") or {})
+        self._pin = settings_pin(cfg)
+        self._mode_id = ""  # template of the next or running session
+        self._photo_total = 0
+        self._session_id = ""  # session on the screen, empty on the start screen
         self._sheet_path: Path | None = None
-        self._session_id = ""
         self._worker: SessionWorker | None = None
+        self._retrying = False
         self._suppress_preview = False
         self._soft_keyboard = None
         self._latest_frame = None
-        self._frame_lock = Lock()
+        self._frame_lock = threading.Lock()
+        self._call_in_ui.connect(lambda func: func())
+        self._idle_timer = self._single_shot(self._show_idle)
+        self._reprint_timer = self._single_shot(lambda: self._print_btn.setEnabled(True))
         self._progress = QLabel()
         self._progress.setAlignment(Qt.AlignCenter)
 
@@ -140,6 +116,12 @@ class PhotoboothApp(QWidget):
         self._preview_viewport = PreviewViewport()
         self._preview = PreviewWidget(self._preview_viewport)
         self._countdown = CountdownOverlay(self._preview_viewport)
+        self._notice = QLabel("", self._preview_viewport)
+        self._notice.setAlignment(Qt.AlignCenter)
+        self._notice.setStyleSheet(
+            f"color: {TEXT_DIM}; font-family: {FONT_FAMILY}; font-size: 24px; font-weight: 600;"
+        )
+        self._notice.hide()
         self._preview_viewport.installEventFilter(self)
 
         self._bottom_idle = self._build_bottom_idle()
@@ -159,25 +141,13 @@ class PhotoboothApp(QWidget):
 
         self._review_image = ScaledImageLabel()
         self._review_source: QPixmap | None = None
+        self._print_status = QLabel("")
         self._upload_status = QLabel("")
-        self._upload_status.setAlignment(Qt.AlignCenter)
 
         self._build_ui()
         self._show_idle()
         self.camera.set_frame_callback(self._store_frame)
-        try:
-            self.camera.start_preview()
-        except Exception:
-            log.exception("Camera start failed — falling back to mock preview")
-            from photobooth.backends.mock_camera import MockCamera
-
-            try:
-                self.camera.stop()
-            except Exception:
-                pass
-            self.camera = MockCamera(self.cfg)
-            self.camera.set_frame_callback(self._store_frame)
-            self.camera.start_preview()
+        self.camera.start_preview()
 
         preview_fps = max(1, int(cfg.get("camera", {}).get("preview_fps", 12)))
         self._preview_timer = QTimer(self)
@@ -189,15 +159,48 @@ class PhotoboothApp(QWidget):
         if hasattr(self.camera, "pump_frame"):
             self._mock_timer.start(max(50, int(1000 / preview_fps)))
         self._retry_timer = QTimer(self)
-        self._retry_timer.timeout.connect(self.upload.retry_pending)
+        self._retry_timer.timeout.connect(self._retry_uploads)
         self._retry_timer.start(int(cfg.get("upload", {}).get("retry_interval_sec", 300)) * 1000)
-        self.upload.retry_pending()
+        self._retry_uploads()
+
+    def _single_shot(self, slot: Callable[[], None]) -> QTimer:
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+        timer.timeout.connect(slot)
+        return timer
+
+    def _in_background(
+        self,
+        func: Callable[[], object],
+        on_done: Callable[[object, Exception | None], None],
+    ) -> None:
+        """Run a blocking ``func`` off the UI thread, then ``on_done(result, error)`` on it."""
+
+        def work() -> None:
+            result, error = None, None
+            try:
+                result = func()
+            except Exception as exc:
+                log.exception("Background task failed")
+                error = exc
+            try:
+                self._call_in_ui.emit(lambda: on_done(result, error))
+            except RuntimeError:
+                log.debug("Window closed before a background task finished")
+
+        # Daemon: a hanging server or printer must not keep a closed app alive.
+        threading.Thread(target=work, daemon=True).start()
+
+    def _data_dir(self, key: str) -> Path:
+        name = key[: -len("_dir")]
+        return app_root() / self.cfg.get("paths", {}).get(key, f"data/{name}")
 
     def _sync_preview_chrome(self) -> None:
         w, h = self._preview_viewport.width(), self._preview_viewport.height()
         if w < 1 or h < 1:
             return
         self._preview.setGeometry(0, 0, w, h)
+        self._notice.setGeometry(0, 0, w, h)
         self._countdown.setGeometry(0, 0, w, h)
         self._countdown.raise_()
 
@@ -216,15 +219,30 @@ class PhotoboothApp(QWidget):
             self._latest_frame = frame
 
     def _paint_latest_frame(self) -> None:
-        if self._main_stack.currentIndex() != 0 or self._suppress_preview:
-            with self._frame_lock:
-                self._latest_frame = None
-            return
         with self._frame_lock:
-            frame = self._latest_frame
-            self._latest_frame = None
-        if frame is not None:
+            frame, self._latest_frame = self._latest_frame, None
+        if self._main_stack.currentIndex() != 0:
+            return
+        if self._worker is None:
+            self._refresh_ready()
+        if frame is not None and not self._suppress_preview:
             self._preview.show_frame(frame)
+
+    def _refresh_ready(self) -> None:
+        """START is there only while a session can really be shot."""
+        if not self.camera.is_ready():
+            notice = "Waiting for the camera…\nCheck its USB cable"
+        elif not self.registry.load(self._mode_id).valid:
+            notice = "No usable print layout\nCheck the templates folder"
+        else:
+            notice = ""
+        if notice == self._notice.text():
+            return
+        self._notice.setText(notice)
+        self._notice.setVisible(bool(notice))
+        self._start_btn.setEnabled(not notice)
+        if notice:
+            self._preview.clear()
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -239,6 +257,11 @@ class PhotoboothApp(QWidget):
         self._main_stack.addWidget(camera_page)
         self._main_stack.addWidget(self._build_review_page())
         self._main_stack.addWidget(self._build_settings())
+        self._pin_pad = PinPad(self._pin)
+        self._pin_pad.accepted.connect(self._open_settings)
+        self._pin_pad.cancelled.connect(self._show_idle)
+        self._pin_pad.touched.connect(lambda: self._idle_timer.start(_PIN_TIMEOUT_MS))
+        self._main_stack.addWidget(self._pin_pad)
 
     def _make_page_nav(self, title_text: str) -> QFrame:
         nav = QFrame()
@@ -290,20 +313,25 @@ class PhotoboothApp(QWidget):
         side_col.setContentsMargins(0, 4, 0, 4)
         side_col.setSpacing(12)
 
-        print_btn = ActionButton("Print", primary=True, height=88)
-        print_btn.clicked.connect(self._do_print)
+        self._print_btn = ActionButton("Print", primary=True, height=88)
+        self._print_btn.clicked.connect(self._do_print)
         retake = ActionButton("Retake", height=72)
         retake.clicked.connect(self._show_idle)
 
-        self._upload_status.setWordWrap(True)
-        self._upload_status.setAlignment(Qt.AlignCenter)
-        self._upload_status.setStyleSheet(
-            f"color: {TEXT_DIM}; font-family: {FONT_FAMILY}; font-size: 13px;"
-            "background: transparent; padding: 8px 4px;"
-        )
+        for label, color, size in (
+            (self._print_status, TEXT, 15),
+            (self._upload_status, TEXT_DIM, 13),
+        ):
+            label.setWordWrap(True)
+            label.setAlignment(Qt.AlignCenter)
+            label.setStyleSheet(
+                f"color: {color}; font-family: {FONT_FAMILY}; font-size: {size}px;"
+                "background: transparent; padding: 8px 4px;"
+            )
 
-        side_col.addWidget(print_btn)
+        side_col.addWidget(self._print_btn)
         side_col.addWidget(retake)
+        side_col.addWidget(self._print_status)
         side_col.addStretch(1)
         side_col.addWidget(self._upload_status)
         body_row.addWidget(side, stretch=0)
@@ -312,8 +340,10 @@ class PhotoboothApp(QWidget):
         return page
 
     def _update_layout_badge(self) -> None:
-        mode = self.cfg.get("layout", {}).get("mode", "strip_4_classic")
-        spec = self.registry.load(mode)
+        self._mode_id = self.registry.usable_mode(
+            self.cfg.get("layout", {}).get("mode", "strip_4_classic")
+        )
+        spec = self.registry.load(self._mode_id)
         self._layout_badge.setText(spec.meta.name)
         self._layout_detail.setText(
             f"{spec.capture_count} photos · "
@@ -330,14 +360,14 @@ class PhotoboothApp(QWidget):
             f"color: {TEXT}; font-family: {FONT_FAMILY}; font-size: 17px;"
             "font-weight: 600; background: transparent; letter-spacing: 0.3px;"
         )
-        settings_btn = QPushButton("Settings")
-        settings_btn.setFixedHeight(40)
-        settings_btn.setCursor(Qt.PointingHandCursor)
-        settings_btn.setStyleSheet(secondary_btn(size=14, radius=10, pad="0 16px"))
-        settings_btn.clicked.connect(self._show_settings)
+        self._settings_btn = QPushButton("Settings")
+        self._settings_btn.setFixedHeight(40)
+        self._settings_btn.setCursor(Qt.PointingHandCursor)
+        self._settings_btn.setStyleSheet(secondary_btn(size=14, radius=10, pad="0 16px"))
+        self._settings_btn.clicked.connect(self._show_settings)
         row.addWidget(self._event_label)
         row.addStretch()
-        row.addWidget(settings_btn)
+        row.addWidget(self._settings_btn)
         return bar
 
     def _build_bottom_idle(self) -> QFrame:
@@ -367,22 +397,22 @@ class PhotoboothApp(QWidget):
         layout_inner.addWidget(self._layout_detail)
         layout_btn.mousePressEvent = lambda _e: self._show_settings()  # type: ignore
 
-        start = QPushButton("START")
-        start.setCursor(Qt.PointingHandCursor)
-        start.setMinimumHeight(72)
-        start.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        start.setStyleSheet(primary_btn())
-        start.clicked.connect(self._start_capture)
+        self._start_btn = QPushButton("START")
+        self._start_btn.setCursor(Qt.PointingHandCursor)
+        self._start_btn.setMinimumHeight(72)
+        self._start_btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self._start_btn.setStyleSheet(primary_btn())
+        self._start_btn.clicked.connect(self._start_capture)
 
         row.addWidget(layout_btn, stretch=2)
-        row.addWidget(start, stretch=3)
+        row.addWidget(self._start_btn, stretch=3)
         self._update_layout_badge()
         return dock
 
     def _build_bottom_capture(self) -> QFrame:
         bar = QFrame()
         bar.setStyleSheet(
-            f"QFrame {{ background: rgba(10, 10, 11, 0.92); border-top: 1px solid #2a2a2e; }}"
+            "QFrame { background: rgba(10, 10, 11, 0.92); border-top: 1px solid #2a2a2e; }"
         )
         layout = QVBoxLayout(bar)
         layout.setContentsMargins(24, 12, 24, 14)
@@ -526,18 +556,22 @@ class PhotoboothApp(QWidget):
         diag_layout.setContentsMargins(12, 12, 12, 12)
         diag_layout.setSpacing(8)
         test_flash = ActionButton("Test flash (1s)", height=56)
-        test_flash.clicked.connect(lambda: self.flash.test_pulse(1000))
+        test_flash.clicked.connect(self._test_flash)
         test_upload = ActionButton("Test Nextcloud upload", height=56)
-        test_upload.clicked.connect(lambda: self.upload.test_connection())
+        test_upload.clicked.connect(self._test_upload)
+        self._diag_status = QLabel("")
+        self._diag_status.setWordWrap(True)
+        self._diag_status.setStyleSheet(FIELD_LABEL)
         diag_layout.addWidget(test_flash)
         diag_layout.addWidget(test_upload)
+        diag_layout.addWidget(self._diag_status)
         layout.addWidget(diag_card)
 
         layout.addWidget(self._settings_section_title("System"))
         system_card = self._settings_card()
         system_layout = QVBoxLayout(system_card)
         system_layout.setContentsMargins(12, 12, 12, 12)
-        system_btn = ActionButton("Wi-Fi, IP & power...", height=56)
+        system_btn = ActionButton("Wi-Fi, IP && power...", height=56)
         system_btn.clicked.connect(self._show_system_settings)
         system_layout.addWidget(system_btn)
         layout.addWidget(system_card)
@@ -593,49 +627,105 @@ class PhotoboothApp(QWidget):
         self.cfg["event_name"] = self._event_edit.text().strip() or "photobooth"
         self.cfg.setdefault("layout", {})["mode"] = self._picker.current_mode()
         self.cfg.setdefault("display", {})["fullscreen"] = self._fullscreen_check.isChecked()
-        save_config(self.cfg)
+        self._save_config()
         self._update_layout_badge()
         self._event_label.setText(self.cfg["event_name"])
         self.apply_display_mode()
 
+    def _save_config(self) -> None:
+        try:
+            save_config(self.cfg, self._config_path)
+        except OSError:
+            log.exception("Settings could not be saved")
+            return
+        self._saved_display = dict(self.cfg.get("display") or {})
+
     def _reload_templates(self) -> None:
         self._picker.reload()
 
+    def _test_flash(self) -> None:
+        if not self.flash.live:
+            self._diag_status.setText("No flash: it is switched off in the config or did not start")
+            return
+        self._diag_status.setText("Switching the flash on…")
+        self._in_background(lambda: self.flash.test_pulse(1000), self._on_flash_tested)
+
+    def _on_flash_tested(self, _result: object, error: Exception | None) -> None:
+        self._diag_status.setText(f"Flash failed: {error}" if error else "Flash command sent")
+
+    def _test_upload(self) -> None:
+        if not self.upload.live:
+            self._diag_status.setText("Upload is not configured")
+            return
+        self._diag_status.setText("Sending a test file…")
+        self._in_background(self.upload.test_connection, self._on_upload_tested)
+
+    def _on_upload_tested(self, ok: object, _error: Exception | None) -> None:
+        self._diag_status.setText(
+            "Upload works" if ok else "Upload failed — check Wi-Fi, share_url and password"
+        )
+
+    def _retry_uploads(self) -> None:
+        if self._retrying:
+            return
+        self._retrying = True
+        self._in_background(self.upload.retry_pending, self._on_retry_done)
+
+    def _on_retry_done(self, _sent: object, _error: Exception | None) -> None:
+        self._retrying = False
+
     def _show_idle(self) -> None:
+        self._idle_timer.stop()
+        self._session_id = ""
         self._main_stack.setCurrentIndex(0)
         self._bottom_stack.setCurrentIndex(0)
         self._bottom_stack.show()
         self._top_bar.show()
+        self._settings_btn.show()
         self._suppress_preview = False
         self._countdown.hide_overlay()
         self._countdown.reset_style()
         self._update_layout_badge()
+        self._refresh_ready()
         self._event_label.setText(self.cfg.get("event_name", "photobooth"))
         self._sync_preview_chrome()
 
     def _show_settings(self) -> None:
+        if not self._pin:
+            self._open_settings()
+            return
+        self._pin_pad.reset()
+        self._main_stack.setCurrentIndex(3)
+        self._idle_timer.start(_PIN_TIMEOUT_MS)
+
+    def _open_settings(self) -> None:
+        self._idle_timer.stop()
+        self._diag_status.clear()
         self._show_booth_settings()
         self._load_settings_form()
         self._main_stack.setCurrentIndex(2)
 
     def _start_capture(self) -> None:
-        mode = self.cfg.get("layout", {}).get("mode", "strip_4_classic")
-        n = self.registry.photo_count(mode)
-        self._progress.setText(f"Photo 0 of {n}")
+        if self._worker is not None:
+            return
+        self._idle_timer.stop()
+        self._clear_review()
+        self._photo_total = self.registry.photo_count(self._mode_id)
+        self._progress.setText(f"Photo 0 of {self._photo_total}")
+        self._settings_btn.hide()
         self._main_stack.setCurrentIndex(0)
         self._bottom_stack.setCurrentIndex(1)
         self._bottom_stack.show()
         self._sync_preview_chrome()
-        self._session_id = make_session_id(self.cfg.get("event_name", "photobooth"))
-        sessions = app_root() / self.cfg.get("paths", {}).get("sessions_dir", "data/sessions")
-        session_dir = sessions / self._session_id
+        sessions = self._data_dir("sessions_dir")
+        self._session_id = make_session_id(self.cfg.get("event_name", "photobooth"), sessions)
         flash_cfg = self.cfg.get("flash", {})
         cap = self.cfg.get("capture", {})
         session = CaptureSession(
             self.camera,
             self.flash,
-            session_dir,
-            n,
+            sessions / self._session_id,
+            self._photo_total,
             int(cap.get("countdown_seconds", 3)),
             int(cap.get("inter_photo_pause_ms", 500)),
             int(flash_cfg.get("warmup_ms", 80)),
@@ -644,9 +734,14 @@ class PhotoboothApp(QWidget):
         session.countdown_tick.connect(self._on_countdown)
         session.photo_taken.connect(self._on_photo_taken)
         session.session_complete.connect(self._on_session_complete)
-        session.error.connect(self._on_error)
+        session.error.connect(self._show_error)
         self._worker = SessionWorker(session)
+        self._worker.finished.connect(self._on_worker_finished)
         self._worker.start()
+
+    def _on_worker_finished(self) -> None:
+        self._worker.wait()
+        self._worker = None
 
     def _on_countdown(self, n: int) -> None:
         self._suppress_preview = n <= 3
@@ -668,41 +763,63 @@ class PhotoboothApp(QWidget):
         self._suppress_preview = False
         self._top_bar.show()
         self._bottom_stack.show()
-        mode = self.cfg.get("layout", {}).get("mode", "strip_4_classic")
-        total = self.registry.photo_count(mode)
-        self._progress.setText(f"Photo {num} of {total}")
+        self._progress.setText(f"Photo {num} of {self._photo_total}")
 
-    def _on_session_complete(self, paths: list) -> None:
-        self._session_paths = paths
-        self._suppress_preview = False
-        self._countdown.hide_overlay()
-        mode = self.cfg.get("layout", {}).get("mode", "strip_4_classic")
-        prints = app_root() / self.cfg.get("paths", {}).get("prints_dir", "data/prints")
-        self._sheet_path = prints / f"{self._session_id}_sheet.jpg"
-        self._upload_status.setText("Creating print...")
-        self._main_stack.setCurrentIndex(1)
+    def _clear_review(self) -> None:
+        """Forget the last sheet, so that nobody sees or prints someone else's photos."""
+        self._reprint_timer.stop()
+        self._sheet_path = None
         self._review_source = None
         self._update_review_image()
-        self._compose_worker = ComposeWorker(
-            [Path(p) for p in paths], self.registry, mode, self._sheet_path
+        self._print_btn.hide()
+        self._print_status.clear()
+        self._upload_status.clear()
+
+    def _on_session_complete(self, paths: list) -> None:
+        session_id, mode = self._session_id, self._mode_id
+        photos = [Path(p) for p in paths]
+        sheet = self._data_dir("prints_dir") / f"{session_id}_sheet.jpg"
+        self._suppress_preview = False
+        self._countdown.hide_overlay()
+        self._print_status.setText("Creating print...")
+        self._main_stack.setCurrentIndex(1)
+        self._in_background(
+            lambda: compose_sheet(photos, self.registry, mode, sheet),
+            lambda result, error: self._on_compose_done(session_id, photos, result, error),
         )
-        self._compose_worker.finished_ok.connect(self._on_compose_done)
-        self._compose_worker.failed.connect(self._on_error)
-        self._compose_worker.start()
 
-    def _on_compose_done(self, sheet_path: str, preview_path: str) -> None:
-        self._sheet_path = Path(sheet_path)
-        self._review_source = QPixmap(preview_path)
+    def _on_compose_done(
+        self,
+        session_id: str,
+        photos: list[Path],
+        result: tuple[Path, Path] | None,
+        error: Exception | None,
+    ) -> None:
+        files = {p.name: p for p in photos}
+        if result is not None:
+            files["sheet.jpg"] = result[0]
+        # Even without a sheet, or when the guests already left this page, the photos are kept.
+        self._in_background(
+            lambda: self.upload.upload_session(session_id, files),
+            lambda ok, _error: self._on_upload_done(session_id, bool(ok)),
+        )
+        if session_id != self._session_id:
+            return
+        if result is None:
+            self._show_error(f"Print layout failed: {error}")
+            return
+        self._sheet_path, preview = result
+        self._review_source = QPixmap(str(preview))
         self._update_review_image()
+        self._print_btn.setEnabled(True)
+        self._print_btn.show()
+        self._print_status.clear()
         self._upload_status.setText("Uploading...")
-        files = {Path(p).name: Path(p) for p in self._session_paths}
-        files["sheet.jpg"] = self._sheet_path
-        self._upload_worker = UploadWorker(self.upload, self._session_id, files)
-        self._upload_worker.finished_ok.connect(self._on_upload_done)
-        self._upload_worker.start()
 
-    def _on_upload_done(self, ok: bool) -> None:
-        if not getattr(self.upload, "live", False):
+    def _on_upload_done(self, session_id: str, ok: bool) -> None:
+        if session_id != self._session_id:
+            return
+        if not self.upload.live:
             self._upload_status.setText("☁  Saved locally (upload not configured)")
             return
         icon = "☁" if ok else "⚠"
@@ -710,23 +827,41 @@ class PhotoboothApp(QWidget):
         self._upload_status.setText(f"{icon}  {msg}")
 
     def _do_print(self) -> None:
-        if not self._sheet_path:
-            self._upload_status.setText("Print failed — no sheet to print")
+        if self._sheet_path is None:
             return
-        spec = self.registry.load(self.cfg.get("layout", {}).get("mode", "strip_4_classic"))
-        media = spec.meta.cups_media or None
-        log.info("Print requested path=%s media=%s printer=%s", self._sheet_path, media, self.printer.status_message())
-        ok = self.printer.print_image(self._sheet_path, media)
-        if ok:
-            self._upload_status.setText(f"Printing… ({self.printer.status_message()})")
-        else:
-            self._upload_status.setText("Print failed — check CUPS / cups_queue (see journalctl)")
-        QTimer.singleShot(30000, self._show_idle)
+        session_id, sheet = self._session_id, self._sheet_path
+        media = self.registry.load(self._mode_id).meta.cups_media or None
+        log.info("Print requested path=%s media=%s", sheet, media)
+        self._print_btn.setEnabled(False)
+        self._print_status.setText("Sending to the printer…")
 
-    def _on_error(self, msg: str) -> None:
+        def work() -> tuple[bool, str]:
+            return self.printer.print_image(sheet, media), self.printer.status_message()
+
+        self._in_background(
+            work, lambda result, _error: self._on_print_done(session_id, result or (False, ""))
+        )
+
+    def _on_print_done(self, session_id: str, result: tuple[bool, str]) -> None:
+        if session_id != self._session_id:
+            return
+        ok, status = result
+        if not ok:
+            self._print_status.setText("Print failed — check CUPS / cups_queue (see journalctl)")
+            self._print_btn.setEnabled(True)
+            return
+        self._print_status.setText(f"Printing… ({status})")
+        self._reprint_timer.start(_REPRINT_DELAY_MS)
+        self._idle_timer.start(_AFTER_PRINT_MS)
+
+    def _show_error(self, msg: str) -> None:
         log.error(msg)
-        self._upload_status.setText(f"Error: {msg}")
+        self._suppress_preview = False
+        self._countdown.hide_overlay()
+        self._clear_review()
+        self._print_status.setText(f"Error: {msg}")
         self._main_stack.setCurrentIndex(1)
+        self._idle_timer.start(_AFTER_PRINT_MS)
 
     def _update_review_image(self) -> None:
         if self._review_source:
@@ -764,8 +899,17 @@ class PhotoboothApp(QWidget):
         self._update_review_image()
 
     def closeEvent(self, event) -> None:
-        self._persist_window_size()
-        save_config(self.cfg)
-        self.camera.stop()
+        for timer in (self._preview_timer, self._mock_timer, self._retry_timer, self._idle_timer):
+            timer.stop()
+        if self._worker is not None:
+            self._worker.cancel()
         self.flash.off()
+        if self._worker is not None:
+            self._worker.wait()
+        self.camera.stop()
+        self._persist_window_size()
+        # Only a resized window is news here: a full save on every stop would undo
+        # edits made to local.yaml by hand while the booth was running.
+        if self.cfg.get("display") != self._saved_display:
+            self._save_config()
         super().closeEvent(event)

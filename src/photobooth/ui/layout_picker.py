@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 from PyQt5.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QImage, QPixmap
@@ -19,6 +21,8 @@ from photobooth.ui.theme import (
     scroll_horizontal,
 )
 from photobooth.ui.widgets import enable_touch_scroll
+
+log = logging.getLogger(__name__)
 
 _TAP_SLOP_PX = 24
 
@@ -98,7 +102,8 @@ class LayoutModeCard(QFrame):
         self.setObjectName("layoutModeCard")
         self._mode_id = spec.mode_id
         self.setFixedSize(CARD_W, CARD_H)
-        self.setCursor(Qt.PointingHandCursor)
+        if spec.valid:
+            self.setCursor(Qt.PointingHandCursor)
         self._selected = selected
         self._spec = spec
         self._thumb: QLabel | None = None
@@ -133,7 +138,10 @@ class LayoutModeCard(QFrame):
         badge = QLabel(
             f"{self._spec.meta.capture_count} photos · "
             f"{self._spec.meta.sheet_mm[0]}×{self._spec.meta.sheet_mm[1]} mm"
+            if self._spec.valid
+            else self._spec.error
         )
+        badge.setToolTip(self._spec.error)
         badge.setStyleSheet(
             f"font-family: {FONT_FAMILY}; font-size: 11px; color: {TEXT_DIM};"
         )
@@ -147,7 +155,11 @@ class LayoutModeCard(QFrame):
     def _load_thumb(self) -> None:
         if self._thumb is None:
             return
-        preview = _preview_pixmap(self._spec)
+        try:
+            preview = _preview_pixmap(self._spec)
+        except Exception:
+            log.exception("No thumbnail for template %s", self._mode_id)
+            preview = None
         if preview is not None:
             self._thumb.setStyleSheet("")
             self._thumb.setPixmap(preview)
@@ -176,7 +188,8 @@ class LayoutModeCard(QFrame):
 
     def mouseReleaseEvent(self, event) -> None:
         if (
-            event.button() == Qt.LeftButton
+            self._spec.valid
+            and event.button() == Qt.LeftButton
             and self._press_pos is not None
             and (event.pos() - self._press_pos).manhattanLength() <= _TAP_SLOP_PX
         ):

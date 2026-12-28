@@ -25,6 +25,7 @@ BTN_PRIMARY = (
     "border-radius: {radius}px; border: none; padding: {pad}; }}"
     "QPushButton:hover {{ background: #4fe0a0; }}"
     "QPushButton:pressed {{ background: {pressed}; }}"
+    "QPushButton:disabled {{ background: #2a2a2e; color: #71717a; }}"
 )
 
 BTN_SECONDARY = (
@@ -33,6 +34,7 @@ BTN_SECONDARY = (
     "border: 1px solid {border}; padding: {pad}; }}"
     "QPushButton:hover {{ background: {hover}; border-color: #48484f; }}"
     "QPushButton:pressed {{ background: #222226; }}"
+    "QPushButton:disabled {{ color: #71717a; }}"
 )
 
 BTN_ICON = (
@@ -96,9 +98,9 @@ LAYOUT_PILL = (
 
 SCROLL_AREA = (
     "QScrollArea { background: transparent; border: none; }"
-    f"QScrollBar:vertical {{ width: 14px; background: transparent; margin: 4px 2px; }}"
-    f"QScrollBar::handle:vertical {{ background: #48484f; border-radius: 6px; min-height: 32px; }}"
-    f"QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}"
+    "QScrollBar:vertical { width: 14px; background: transparent; margin: 4px 2px; }"
+    "QScrollBar::handle:vertical { background: #48484f; border-radius: 6px; min-height: 32px; }"
+    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
 )
 
 SCROLL_HORIZONTAL = (

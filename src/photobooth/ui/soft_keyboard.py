@@ -26,11 +26,24 @@ from photobooth.ui.theme import (
     TEXT,
 )
 
-_ROWS = (
-    (list("1234567890"), list("!@#_-+."), list("&?/")),
-    (list("qwertyuiop"), list("asdfghjkl"), list("zxcvbnm")),
-    (list("QWERTYUIOP"), list("ASDFGHJKL"), list("ZXCVBNM")),
-)
+_SYMBOLS, _LOWER, _UPPER, _MORE_SYMBOLS, _POLISH = range(5)
+
+# Both symbol pages together hold every ASCII sign, so any Wi-Fi password can be typed.
+_ROWS = {
+    _SYMBOLS: ("1234567890", "@#$%&*-+()", ".,_!?/:;'\""),
+    _LOWER: ("qwertyuiop", "asdfghjkl", "zxcvbnm"),
+    _UPPER: ("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"),
+    _MORE_SYMBOLS: ("1234567890", "[]{}<>^~|\\", "=`"),
+    _POLISH: ("ąćęłńóśźż", "ĄĆĘŁŃÓŚŹŻ", ""),
+}
+# What the key left of the bottom letter row shows, and the page it leads to.
+_SHIFT = {
+    _SYMBOLS: ("#+=", _MORE_SYMBOLS),
+    _LOWER: ("⇧", _UPPER),
+    _UPPER: ("⇧✓", _LOWER),
+    _MORE_SYMBOLS: ("123", _SYMBOLS),
+    _POLISH: ("abc", _LOWER),
+}
 
 _KEY_STYLE = (
     f"QPushButton {{ background: {BG_ELEVATED}; color: {TEXT}; font-family: {FONT_FAMILY};"
@@ -56,7 +69,7 @@ class SoftKeyboard(QFrame):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._mode = 1  # 0=symbols, 1=lower, 2=upper
+        self._mode = _LOWER
         self._target: QLineEdit | None = None
         self.setObjectName("softKeyboard")
         self.setStyleSheet(
@@ -74,7 +87,7 @@ class SoftKeyboard(QFrame):
         self.hide()
 
     def _btn(self, label: str, style: str, slot) -> QPushButton:
-        btn = QPushButton(label)
+        btn = QPushButton(label.replace("&", "&&"))  # a single & marks a shortcut
         btn.setFocusPolicy(Qt.NoFocus)
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFixedHeight(48)
@@ -92,7 +105,7 @@ class SoftKeyboard(QFrame):
 
         rows = _ROWS[self._mode]
         for r, keys in enumerate(rows):
-            col0 = max(0, (10 - len(keys)) // 2)
+            col0 = 1 if r == 2 else 0  # shift is on the left there
             for c, ch in enumerate(keys):
                 self._grid.addWidget(
                     self._btn(ch, _KEY_STYLE, lambda _=False, t=ch: self._type_char(t)),
@@ -100,8 +113,8 @@ class SoftKeyboard(QFrame):
                     col0 + c,
                 )
 
-        shift_label = "ABC" if self._mode == 0 else ("⇧" if self._mode == 1 else "⇧✓")
-        shift = self._btn(shift_label, _ACTION_STYLE, self._cycle_mode)
+        shift_label, shift_page = _SHIFT[self._mode]
+        shift = self._btn(shift_label, _ACTION_STYLE, lambda: self._show_page(shift_page))
         self._grid.addWidget(shift, 2, 0)
 
         back = self._btn("⌫", _ACTION_STYLE, lambda: self._send_key(Qt.Key_Backspace, ""))
@@ -112,36 +125,34 @@ class SoftKeyboard(QFrame):
         row = QHBoxLayout(bottom)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        mode = self._btn("123" if self._mode != 0 else "abc", _ACTION_STYLE, self._toggle_symbols)
+        on_symbols = self._mode in (_SYMBOLS, _MORE_SYMBOLS)
+        mode = self._btn(
+            "abc" if on_symbols else "123",
+            _ACTION_STYLE,
+            lambda: self._show_page(_LOWER if on_symbols else _SYMBOLS),
+        )
         mode.setFixedWidth(72)
+        polish = self._btn("ąęł", _ACTION_STYLE, lambda: self._show_page(_POLISH))
+        polish.setFixedWidth(72)
         space = self._btn("space", _KEY_STYLE, lambda: self._send_key(Qt.Key_Space, " "))
         space.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         done = self._btn("Done", _DONE_STYLE, self.hide_keyboard)
         done.setFixedWidth(100)
         row.addWidget(mode)
+        row.addWidget(polish)
         row.addWidget(space, stretch=1)
         row.addWidget(done)
         self._grid.addWidget(bottom, 3, 0, 1, 12)
 
-    def _cycle_mode(self) -> None:
-        if self._mode == 0:
-            self._mode = 1
-        elif self._mode == 1:
-            self._mode = 2
-        else:
-            self._mode = 1
-        self._rebuild_keys()
-
-    def _toggle_symbols(self) -> None:
-        self._mode = 0 if self._mode != 0 else 1
+    def _show_page(self, page: int) -> None:
+        self._mode = page
         self._rebuild_keys()
 
     def _type_char(self, text: str) -> None:
         key = ord(text.upper()) if text.isalpha() else Qt.Key_unknown
         self._send_key(key, text)
-        if self._mode == 2:
-            self._mode = 1
-            self._rebuild_keys()
+        if self._mode in (_UPPER, _POLISH):
+            self._show_page(_LOWER)
 
     def _send_key(self, key: int, text: str) -> None:
         target = self._target
@@ -161,8 +172,7 @@ class SoftKeyboard(QFrame):
 
     def show_for(self, line_edit: QLineEdit) -> None:
         self._target = line_edit
-        self._mode = 1
-        self._rebuild_keys()
+        self._show_page(_LOWER)
         self.show()
         self.raise_()
 
