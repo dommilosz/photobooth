@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import platform
 import re
 import shutil
@@ -38,7 +39,23 @@ def _run(cmd: list[str], timeout: float = 20) -> subprocess.CompletedProcess[str
         text=True,
         timeout=timeout,
         check=False,
+        # nmcli translates states ("connected", "yes") to the system language.
+        env={**os.environ, "LC_ALL": "C.UTF-8"},
     )
+
+
+def _split_terse(line: str) -> list[str]:
+    """Split ``nmcli -t`` output; ``:`` and ``\\`` inside a value come escaped."""
+    fields = [""]
+    chars = iter(line)
+    for c in chars:
+        if c == "\\":
+            fields[-1] += next(chars, "")
+        elif c == ":":
+            fields.append("")
+        else:
+            fields[-1] += c
+    return fields
 
 
 def _has_nmcli() -> bool:
@@ -105,7 +122,7 @@ def wifi_status() -> tuple[str | None, str | None]:
         if proc.returncode != 0:
             return None, None
         for line in proc.stdout.splitlines():
-            parts = line.split(":")
+            parts = _split_terse(line)
             if len(parts) < 4:
                 continue
             device, dtype, state, connection = parts[0], parts[1], parts[2], parts[3]
@@ -147,7 +164,7 @@ def scan_wifi() -> list[WifiNetwork]:
         raise RuntimeError(err)
     seen: dict[str, WifiNetwork] = {}
     for line in proc.stdout.splitlines():
-        parts = line.split(":")
+        parts = _split_terse(line)
         if len(parts) < 4:
             continue
         active_raw, ssid, signal_raw, security = parts[0], parts[1], parts[2], parts[3]

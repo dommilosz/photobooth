@@ -33,7 +33,6 @@ from photobooth.ui.theme import (
     card_style,
     danger_btn,
     nav_bar,
-    primary_btn,
     secondary_btn,
 )
 from photobooth.ui.widgets import ActionButton, enable_touch_scroll
@@ -303,7 +302,7 @@ class SystemPanel(QWidget):
                 meta += f" · {net.security}"
             if net.active:
                 meta += " · connected"
-            btn = QPushButton(f"{label}\n{meta}")
+            btn = QPushButton(f"{label}\n{meta}".replace("&", "&&"))
             btn.setCheckable(True)
             btn.setCursor(Qt.PointingHandCursor)
             btn.setStyleSheet(_WIFI_ROW)
