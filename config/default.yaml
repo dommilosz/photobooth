@@ -1,3 +1,5 @@
+# Shipped defaults. Keep machine-specific values in config/local.yaml: it is
+# written by the Settings screen, ignored by git and wins over this file.
 display:
   width: 1024
   height: 600
@@ -5,6 +7,7 @@ display:
 ui:
   virtual_keyboard: true
 camera:
+  # auto | 0, 1, ... | /dev/video0
   device: 0
   fourcc: MJPG
   preview_size:
@@ -14,12 +17,18 @@ camera:
   still_size:
   - 1920
   - 1080
+  # Mirrors the preview and the photos, so guests see themselves as in a mirror.
   mirror: true
+  # Uncomment to keep the preview mirrored but save and print the photos as the
+  # camera sees them, so text on clothes and signs reads normally:
+  # mirror_still: false
 capture:
   countdown_seconds: 1
   inter_photo_pause_ms: 500
 layout:
-  mode: strip_3_hb
+  # Name of a template in templates_dir. Unknown names fall back to the first
+  # usable template.
+  mode: strip_3_large
   templates_dir: templates
 flash:
   enabled: true
@@ -29,24 +38,27 @@ flash:
   gpio_pin: 17
   active_high: true
   # --- USB serial lamp (backend: serial) — commands: "D <power>\n" / "D 0\n" ---
+  # A /dev/serial/by-id/... path keeps working when the port number changes.
   serial_port: /dev/ttyUSB0
   serial_baud: 115200
   power: 100
   off_power: 0
   warmup_ms: 100
   duration_ms: 3000
+  # The lamp goes off after this time even if a photo hangs.
   safety_ms: 5000
 print:
-  dpi: 300
-  gap_mm: 2
   cups_queue: Canon_SELPHY_CP1300
   fit_to_page: true
+  # How long a new print waits for the previous one to leave the queue.
+  busy_timeout_sec: 120
 event_name: photobooth
 upload:
   enabled: true
   share_url: ''
   password: ''
   retry_interval_sec: 300
+# Digits only. Protects Settings and the layout picker; '' leaves them open.
 settings_pin: '1234'
 paths:
   data_dir: data

@@ -25,8 +25,10 @@ def main() -> None:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    if args.config is not None and not args.config.is_file():
+        parser.error(f"config file not found: {args.config}")
     cfg = load_config(args.config)
-    sys.exit(run_app(cfg, mock=args.mock, dev=args.dev))
+    sys.exit(run_app(cfg, mock=args.mock, dev=args.dev, config_path=args.config))
 
 
 if __name__ == "__main__":
