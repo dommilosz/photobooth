@@ -1,30 +1,77 @@
 #!/bin/bash
+# Installs the packages, permissions and systemd unit the photobooth needs.
+# Run it as the user that will run the kiosk; it is safe to run again after an update.
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+KIOSK_USER="${PHOTOBOOTH_USER:-${SUDO_USER:-$(id -un)}}"
+if [[ "$KIOSK_USER" == root ]]; then
+  echo "Run this as the user that will run the photobooth, not as root," >&2
+  echo "or name that user: PHOTOBOOTH_USER=pi $0" >&2
+  exit 1
+fi
+
 sudo apt-get update
 sudo apt-get install -y \
-  python3 python3-pip python3-venv \
-  python3-opencv python3-pyqt5 python3-pil python3-yaml \
-  python3-requests python3-gpiozero python3-numpy python3-serial \
-  cups libcups2-dev v4l-utils network-manager
+  python3 python3-opencv python3-pyqt5 python3-pyqt5.qtsvg python3-pil \
+  python3-yaml python3-requests python3-gpiozero python3-numpy python3-serial \
+  cups libcups2-dev printer-driver-gutenprint v4l-utils network-manager
 
-cd "$ROOT"
-python3 scripts/generate_default_templates.py
-python3 -m pip install -e .
-
-# Wi-Fi + power + USB serial lamp + webcam
-if id -u pi >/dev/null 2>&1; then
-  sudo usermod -aG netdev,video,dialout pi || true
+# Photos, settings and queued uploads are written next to the code, so a clone
+# made with sudo has to be handed over to the kiosk user.
+if ! sudo -u "$KIOSK_USER" test -w "$ROOT"; then
+  sudo chown -R "$KIOSK_USER:" "$ROOT"
 fi
-if [[ -d /etc/sudoers.d ]]; then
-  echo 'pi ALL=(ALL) NOPASSWD: /bin/systemctl reboot, /bin/systemctl poweroff, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff' \
-    | sudo tee /etc/sudoers.d/photobooth-power >/dev/null
-  sudo chmod 440 /etc/sudoers.d/photobooth-power
+sudo -u "$KIOSK_USER" python3 "$ROOT/scripts/generate_default_templates.py"
+
+# Webcam, screen and touch, lamp (USB serial or GPIO), Wi-Fi, printer queue
+for group in video render input dialout gpio netdev lpadmin; do
+  if getent group "$group" >/dev/null; then
+    sudo usermod -aG "$group" "$KIOSK_USER"
+  fi
+done
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# Restart and shut down buttons in Settings
+echo "$KIOSK_USER ALL=(root) NOPASSWD: /bin/systemctl reboot, /bin/systemctl poweroff," \
+  "/usr/bin/systemctl reboot, /usr/bin/systemctl poweroff," \
+  "/sbin/reboot, /sbin/poweroff, /usr/sbin/reboot, /usr/sbin/poweroff" >"$TMP/sudoers"
+sudo visudo -cqf "$TMP/sudoers"
+sudo install -m 440 "$TMP/sudoers" /etc/sudoers.d/photobooth-power
+
+# Joining a Wi-Fi network from Settings. NetworkManager lets the netdev group do
+# that only from a login session, and a systemd service does not have one.
+if [[ -d /etc/polkit-1/rules.d ]]; then
+  cat >"$TMP/polkit" <<RULES
+polkit.addRule(function(action, subject) {
+  var allowed = [
+    "org.freedesktop.NetworkManager.network-control",
+    "org.freedesktop.NetworkManager.settings.modify.system",
+    "org.freedesktop.NetworkManager.wifi.scan"
+  ];
+  if (subject.user == "$KIOSK_USER" && allowed.indexOf(action.id) >= 0) {
+    return polkit.Result.YES;
+  }
+});
+RULES
+  sudo install -m 644 "$TMP/polkit" /etc/polkit-1/rules.d/50-photobooth-wifi.rules
 fi
 
-sudo mkdir -p /var/lib/photobooth
-sudo cp -r templates config "$ROOT/" 2>/dev/null || true
+sed -e "s|/opt/photobooth|$ROOT|g" -e "s|^User=.*|User=$KIOSK_USER|" \
+  "$ROOT/systemd/photobooth.service" >"$TMP/unit"
+UNIT=/etc/systemd/system/photobooth.service
+if ! cmp -s "$TMP/unit" "$UNIT"; then
+  sudo install -b -S .bak -m 644 "$TMP/unit" "$UNIT"
+  sudo systemctl daemon-reload
+fi
 
-echo "Install CUPS printer via http://$(hostname -I | awk '{print $1}'):631"
-echo "Enable photobooth: sudo cp systemd/photobooth.service /etc/systemd/system/"
-echo "sudo systemctl enable --now photobooth"
+cat <<NEXT
+
+Installed for user $KIOSK_USER in $ROOT. What is left:
+  1. Add the printer: docs/printer-setup.md
+  2. Restart the Pi once, so the new group memberships apply.
+  3. Start the kiosk now and at every boot: sudo systemctl enable --now photobooth
+     Its log: journalctl -u photobooth -f
+NEXT

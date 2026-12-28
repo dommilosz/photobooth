@@ -1,5 +1,7 @@
+# scripts/install.sh installs this file with the real user and folder filled in.
 [Unit]
 Description=Photobooth kiosk
+Wants=cups.service
 After=network.target cups.service
 
 [Service]
@@ -9,9 +11,10 @@ WorkingDirectory=/opt/photobooth
 Environment=QT_QPA_PLATFORM=eglfs
 Environment=QT_QPA_EGLFS_HIDECURSOR=1
 Environment=PYTHONPATH=/opt/photobooth/src
-ExecStart=/opt/photobooth/scripts/photobooth-launch.sh
+ExecStart=/bin/bash /opt/photobooth/scripts/photobooth-launch.sh
 Restart=always
 RestartSec=3
+TimeoutStopSec=20
 
 [Install]
 WantedBy=multi-user.target
