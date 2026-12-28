@@ -10,22 +10,6 @@ from photobooth.compose.svg_template import compose_svg, render_svg_to_image
 from photobooth.compose.template_registry import TemplateRegistry, TemplateSpec
 from photobooth.compose.utils import duplicate_strip_to_sheet, fit_photo, mm_to_px
 
-# Cached punched overlays keyed by (template id(image), slot signature).
-_OVERLAY_CACHE: dict[tuple[int, tuple], Image.Image] = {}
-
-
-def _slot_sig(slots) -> tuple:
-    return tuple((s.x, s.y, s.w, s.h, s.index) for s in slots)
-
-
-def _punched_overlay(template: Image.Image, slots) -> Image.Image:
-    key = (id(template), _slot_sig(slots))
-    overlay = _OVERLAY_CACHE.get(key)
-    if overlay is None:
-        overlay = clear_slot_regions(template, slots)
-        _OVERLAY_CACHE[key] = overlay
-    return overlay
-
 
 def render_template_preview(
     spec: TemplateSpec,
@@ -52,6 +36,7 @@ def render_template_preview(
                 tmp_path,
                 render_width=width,
                 render_height=height,
+                column_first=spec.meta.category == "strip",
             )
             return render_svg_to_image(tmp_path, width, height)
         finally:
@@ -79,20 +64,12 @@ def render_template_preview(
     return _render_png_template(image, slots, mapping, photos)
 
 
-def render_template_preview_legacy(
-    template: Image.Image,
-    slots,
-    mapping: list[int],
-    photos: list[Path],
-) -> Image.Image:
-    return _render_png_template(template, slots, mapping, photos)
-
-
 def _render_png_template(
     template: Image.Image,
     slots,
     mapping: list[int],
     photos: list[Path],
+    overlay: Image.Image | None = None,
 ) -> Image.Image:
     canvas = Image.new("RGB", template.size, (255, 255, 255))
     opened: dict[int, Image.Image] = {}
@@ -108,7 +85,8 @@ def _render_png_template(
             opened[photo_idx] = photo
         fitted = fit_photo(photo, w, h)
         canvas.paste(fitted, (x, y))
-    overlay = _punched_overlay(template, slots)
+    if overlay is None:
+        overlay = clear_slot_regions(template, slots)
     # Faster than alpha_composite when overlay is mostly opaque chrome.
     return Image.alpha_composite(canvas.convert("RGBA"), overlay)
 
@@ -151,6 +129,7 @@ def compose_sheet(
                 composed_svg,
                 render_width=strip_w,
                 render_height=strip_h,
+                column_first=spec.meta.category == "strip",
             )
             strip = render_svg_to_image(composed_svg, strip_w, strip_h)
         finally:
@@ -158,7 +137,9 @@ def compose_sheet(
     else:
         if not spec.image:
             raise RuntimeError(f"Template not loaded: {mode_id}")
-        strip = _render_png_template(spec.image, spec.slots, mapping, photos)
+        if spec.overlay is None:
+            spec.overlay = clear_slot_regions(spec.image, spec.slots)
+        strip = _render_png_template(spec.image, spec.slots, mapping, photos, spec.overlay)
 
     output.parent.mkdir(parents=True, exist_ok=True)
 

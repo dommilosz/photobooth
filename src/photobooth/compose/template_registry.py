@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import re
-import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -11,11 +10,9 @@ from PIL import Image
 
 from photobooth.compose.slot_detector import Slot, detect_slots
 from photobooth.compose.svg_template import (
-    compose_svg,
     detect_svg_category,
     detect_svg_slots,
     parse_viewbox,
-    render_svg_to_image,
 )
 from photobooth.compose.utils import mm_to_px
 from photobooth.config import resolve_templates_dir
@@ -44,6 +41,7 @@ class TemplateSpec:
     meta: TemplateMeta
     slots: list[Slot] = field(default_factory=list)
     image: Image.Image | None = None
+    overlay: Image.Image | None = None  # image with the photo slots cut out, made on demand
     valid: bool = True
     error: str = ""
     inferred: bool = False
@@ -103,7 +101,7 @@ def _infer_meta(mode_id: str, category: str, slots: list[Slot]) -> TemplateMeta:
     )
 
 
-def _meta_from_yaml(raw: dict, mode_id: str, category: str) -> TemplateMeta:
+def _meta_from_yaml(raw: dict, mode_id: str, category: str, slot_count: int) -> TemplateMeta:
     sheet_mm = list(raw.get("sheet_mm", DEFAULT_SHEET_MM))
     cups_media = (raw.get("cups_media") or "").strip()
     # Half-strip / custom sizes are not usable on Selphy — force Postcard.
@@ -114,10 +112,11 @@ def _meta_from_yaml(raw: dict, mode_id: str, category: str) -> TemplateMeta:
         "Custom.150x100mm",
     }:
         cups_media = cups_media_for_sheet(sheet_mm)
+    slot_mapping = list(raw.get("slot_mapping") or range(slot_count))
     return TemplateMeta(
         name=raw.get("name", _title_from_mode_id(mode_id)),
-        capture_count=int(raw.get("capture_count", 0)),
-        slot_mapping=list(raw.get("slot_mapping", [])),
+        capture_count=int(raw.get("capture_count") or max(slot_mapping, default=-1) + 1),
+        slot_mapping=slot_mapping,
         sheet_mm=sheet_mm,
         cups_media=cups_media,
         category=raw.get("category") or category,
@@ -152,24 +151,43 @@ class TemplateRegistry:
             mode_ids.add(path.stem)
         return [self.load(mode_id) for mode_id in sorted(mode_ids)]
 
-    def load(self, mode_id: str) -> TemplateSpec:
-        if mode_id in self._cache:
-            return self._cache[mode_id]
+    def usable_mode(self, preferred: str) -> str:
+        """``preferred``, or the first working template when that one is missing or broken."""
+        if self.load(preferred).valid:
+            return preferred
+        for spec in self.list_modes():
+            if spec.valid:
+                log.warning(
+                    "Template %s: %s — using %s", preferred, self.load(preferred).error, spec.mode_id
+                )
+                return spec.mode_id
+        return preferred
 
+    def load(self, mode_id: str) -> TemplateSpec:
+        if mode_id not in self._cache:
+            try:
+                self._cache[mode_id] = self._read(mode_id)
+            except Exception as exc:
+                # One bad file must not take the whole booth down.
+                log.exception("Template %s cannot be read", mode_id)
+                self._cache[mode_id] = self._invalid(mode_id, f"Cannot read template: {exc}")
+        return self._cache[mode_id]
+
+    def _invalid(self, mode_id: str, error: str) -> TemplateSpec:
+        return TemplateSpec(
+            mode_id=mode_id,
+            template_path=self._dir / f"{mode_id}.png",
+            format="png",
+            meta=TemplateMeta(_title_from_mode_id(mode_id), 0, [], list(DEFAULT_SHEET_MM)),
+            valid=False,
+            error=error,
+        )
+
+    def _read(self, mode_id: str) -> TemplateSpec:
         resolved = _resolve_template_path(self._dir, mode_id)
         meta_path = self._dir / f"{mode_id}.meta.yaml"
         if resolved is None:
-            missing = self._dir / f"{mode_id}.png"
-            spec = TemplateSpec(
-                mode_id=mode_id,
-                template_path=missing,
-                format="png",
-                meta=TemplateMeta("?", 0, [], [0, 0]),
-                valid=False,
-                error="Missing template file (PNG or SVG)",
-            )
-            self._cache[mode_id] = spec
-            return spec
+            return self._invalid(mode_id, "Missing template file (PNG or SVG)")
 
         template_path, fmt = resolved
         inferred = not meta_path.exists()
@@ -201,7 +219,7 @@ class TemplateRegistry:
                 category = detect_svg_category(template_path, sheet_mm=list(raw.get("sheet_mm", DEFAULT_SHEET_MM)))
             elif fmt == "png" and not raw.get("category"):
                 category = detect_category(image, sheet_mm=list(raw.get("sheet_mm", DEFAULT_SHEET_MM)))
-            meta = _meta_from_yaml(raw, mode_id, category)
+            meta = _meta_from_yaml(raw, mode_id, category, len(slots))
             if fmt == "svg":
                 slots = detect_svg_slots(template_path, column_first=(meta.category == "strip"))
             else:
@@ -212,8 +230,11 @@ class TemplateRegistry:
                 valid = False
                 error = f"Expected {len(meta.slot_mapping)} slots, detected {len(slots)}"
                 log.warning("Template %s: %s", mode_id, error)
+            elif not slots:
+                valid = False
+                error = "No slots detected"
 
-        spec = TemplateSpec(
+        return TemplateSpec(
             mode_id=mode_id,
             template_path=template_path,
             format=fmt,
@@ -224,8 +245,6 @@ class TemplateRegistry:
             error=error,
             inferred=inferred,
         )
-        self._cache[mode_id] = spec
-        return spec
 
     def photo_count(self, mode_id: str) -> int:
         return self.load(mode_id).capture_count

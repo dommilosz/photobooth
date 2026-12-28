@@ -2,15 +2,18 @@
 
 ## Requirements
 
-- PNG with **alpha channel** at **300 DPI**
-- Exact print size: 1772×1181 px (15×10 cm) or 1181×1772 px (10×15 cm)
-- Photo slots = **fully transparent** rectangles (alpha = 0) or **#88a201** marker rectangles
+- PNG at **300 DPI**, or an SVG
+- Exact print size: 1181×1772 px (10×15 cm) for a full sheet, 591×1772 px (5×15 cm) for a strip
+- Photo slots = **fully transparent** rectangles (alpha = 0, PNG only) or **#88a201** marker rectangles
 - **Strip** templates: one **5×15 cm** strip; the app tiles two copies edge-to-edge onto a **10×15 cm** print sheet
 - **Full** templates: design the entire 10×15 cm sheet
 - Opaque borders/graphics between slots (≥2 px gap)
 - Slots ordered top-to-bottom, left-to-right for capture sequence
 
 ## Sidecar (`my_layout.meta.yaml`)
+
+Optional. Without it the name comes from the file, the category from the width of the picture, and
+every slot gets its own photo. Add one to choose the name or to use a photo in several slots:
 
 ```yaml
 name: "My Event"
@@ -27,8 +30,8 @@ category: strip   # or full
 
 ## Install
 
-1. Add `templates/my_layout.png` and `templates/my_layout.meta.yaml`
-2. Settings → **Reload templates**
+1. Add `templates/my_layout.png` (or `.svg`), and `templates/my_layout.meta.yaml` if you need one
+2. Settings → **Reload templates from disk**
 3. Select the new card in the layout picker
 
 ## Validate

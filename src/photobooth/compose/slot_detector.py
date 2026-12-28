@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Callable, TypeVar
 
 import cv2
 import numpy as np
@@ -10,6 +11,8 @@ MARKER_COLOR = (0x88, 0xA2, 0x01)  # #88a201
 ANTIALIAS_PAD = 2
 PHOTO_BLEED_PX = 5  # compose photos this far past the marker edge
 
+T = TypeVar("T")
+
 
 @dataclass
 class Slot:
@@ -18,6 +21,29 @@ class Slot:
     w: int
     h: int
     index: int = 0
+
+
+def in_capture_order(
+    items: list[T],
+    position: Callable[[T], tuple[float, float]],
+    *,
+    row_tol: float,
+    col_tol: float,
+    column_first: bool,
+) -> list[T]:
+    """Sort slots column by column (or row by row).
+
+    Slots within the tolerance of each other share a column (row), so a slot drawn a
+    pixel off does not jump the queue.
+    """
+    major, minor, tol = (0, 1, col_tol) if column_first else (1, 0, row_tol)
+    groups: list[list[T]] = []
+    for item in sorted(items, key=lambda i: position(i)[major]):
+        if groups and position(item)[major] - position(groups[-1][0])[major] <= tol:
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return [i for group in groups for i in sorted(group, key=lambda i: position(i)[minor])]
 
 
 def _slot_mask(
@@ -159,10 +185,11 @@ def detect_slots(
             continue
         components.append((x, y, bw, bh))
 
-    row_tol = max(20, h // 30)
-    col_tol = max(20, w // 30)
-    if column_first or w > h:
-        components.sort(key=lambda r: (r[0] // col_tol, r[1]))
-    else:
-        components.sort(key=lambda r: (r[1] // row_tol, r[0]))
+    components = in_capture_order(
+        components,
+        lambda r: (r[0], r[1]),
+        row_tol=max(20, h // 30),
+        col_tol=max(20, w // 30),
+        column_first=column_first or w > h,
+    )
     return [Slot(x=x, y=y, w=bw, h=bh, index=i) for i, (x, y, bw, bh) in enumerate(components)]

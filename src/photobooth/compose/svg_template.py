@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from photobooth.compose.slot_detector import MARKER_COLOR, Slot
+from photobooth.compose.slot_detector import MARKER_COLOR, Slot, in_capture_order
 from photobooth.compose.utils import fit_photo
 
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -18,7 +18,10 @@ ET.register_namespace("", SVG_NS)
 ET.register_namespace("xlink", XLINK_NS)
 
 _MARKER_RGB = MARKER_COLOR
-_MARKER_HEX = "#88a201"
+
+_NUMBER = r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?"
+# Numbers taken by one repetition of each path command.
+_PATH_ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7}
 
 
 @dataclass(frozen=True)
@@ -128,12 +131,40 @@ def _transform_bbox(bbox: BBox, m: tuple[float, float, float, float, float, floa
     return BBox(x0, y0, x1 - x0, y1 - y0)
 
 
+def _path_points(d: str) -> list[tuple[float, float]]:
+    """Points of an SVG path (control points included) in absolute coordinates."""
+    points: list[tuple[float, float]] = []
+    x = y = start_x = start_y = 0.0
+    for command, args in re.findall(r"([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)", d):
+        kind = command.upper()
+        if kind == "Z":
+            x, y = start_x, start_y
+            continue
+        nums = [float(n) for n in re.findall(_NUMBER, args)]
+        size = _PATH_ARGS[kind]
+        for i in range(0, len(nums) - size + 1, size):
+            step = nums[i : i + size]
+            from_x, from_y = (x, y) if command.islower() else (0.0, 0.0)
+            if kind == "H":
+                pairs = [(from_x + step[0], y)]
+            elif kind == "V":
+                pairs = [(x, from_y + step[0])]
+            else:
+                coords = step[-2:] if kind == "A" else step
+                pairs = [(from_x + px, from_y + py) for px, py in zip(coords[::2], coords[1::2])]
+            points.extend(pairs)
+            x, y = pairs[-1]
+            if kind == "M" and i == 0:
+                start_x, start_y = x, y
+    return points
+
+
 def _path_bbox(d: str) -> BBox | None:
-    nums = [float(n) for n in re.findall(r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", d)]
-    if len(nums) < 4:
+    points = _path_points(d)
+    if not points:
         return None
-    xs = nums[0::2]
-    ys = nums[1::2]
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
     x0, x1 = min(xs), max(xs)
     y0, y1 = min(ys), max(ys)
     if x1 <= x0 or y1 <= y0:
@@ -180,13 +211,13 @@ def _find_markers(
 
     walk(root, identity)
     _, _, vb_w, vb_h = parse_viewbox_from_root(root)
-    row_tol = max(1.0, vb_h / 30)
-    col_tol = max(1.0, vb_w / 30)
-    if column_first or vb_w > vb_h:
-        found.sort(key=lambda item: (item[1].x // col_tol, item[1].y))
-    else:
-        found.sort(key=lambda item: (item[1].y // row_tol, item[1].x))
-    return found
+    return in_capture_order(
+        found,
+        lambda item: (item[1].x, item[1].y),
+        row_tol=max(1.0, vb_h / 30),
+        col_tol=max(1.0, vb_w / 30),
+        column_first=column_first or vb_w > vb_h,
+    )
 
 
 def parse_viewbox_from_root(root: ET.Element) -> tuple[float, float, float, float]:
@@ -230,23 +261,24 @@ def _photo_data_url(photo_path: Path, width: int, height: int) -> str:
     return f"data:image/jpeg;base64,{encoded}"
 
 
-def _marker_path_pattern(elem: ET.Element) -> re.Pattern[str]:
-    d = elem.get("d", "")
-    fill = _parse_fill(elem) or _MARKER_HEX
-    return re.compile(
-        rf"<path\b(?=[^>]*\bfill=\"{re.escape(fill)}\")"
-        rf"(?=[^>]*\bd=\"{re.escape(d)}\")[^>]*/>",
-        re.IGNORECASE,
+def _photo_element(marker: ET.Element, bbox: BBox, href: str) -> ET.Element:
+    """``<image>`` that takes the marker's place, in the marker's own coordinates."""
+    image = ET.Element(
+        f"{{{SVG_NS}}}image",
+        {
+            "x": f"{bbox.x:.4f}",
+            "y": f"{bbox.y:.4f}",
+            "width": f"{bbox.w:.4f}",
+            "height": f"{bbox.h:.4f}",
+            "preserveAspectRatio": "xMidYMid slice",
+            f"{{{XLINK_NS}}}href": href,
+        },
     )
-
-
-def _make_image_tag(bbox: BBox, href: str) -> str:
-    return (
-        f'<image x="{bbox.x:.4f}" y="{bbox.y:.4f}" '
-        f'width="{bbox.w:.4f}" height="{bbox.h:.4f}" '
-        f'preserveAspectRatio="xMidYMid slice" '
-        f'xlink:href="{href}"/>'
-    )
+    for name in ("transform", "clip-path"):
+        if marker.get(name):
+            image.set(name, marker.get(name))
+    image.tail = marker.tail
+    return image
 
 
 def compose_svg(
@@ -257,10 +289,11 @@ def compose_svg(
     *,
     render_width: int | None = None,
     render_height: int | None = None,
+    column_first: bool = False,
 ) -> Path:
-    text = svg_path.read_text(encoding="utf-8")
-    root = ET.fromstring(text)
-    markers = _find_markers(root)
+    tree = ET.parse(svg_path)
+    root = tree.getroot()
+    markers = _find_markers(root, column_first=column_first)
     if len(markers) != len(mapping):
         raise RuntimeError(f"Expected {len(mapping)} slots, found {len(markers)} green markers")
 
@@ -270,23 +303,18 @@ def compose_svg(
     scale_x = px_w / vb_w if vb_w else 1.0
     scale_y = px_h / vb_h if vb_h else 1.0
 
-    replacements: list[tuple[re.Pattern[str], str]] = []
-    for i, (elem, world_bbox, local_bbox) in enumerate(markers):
-        photo_idx = mapping[i]
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for (marker, world_bbox, local_bbox), photo_idx in zip(markers, mapping):
         if photo_idx >= len(photos):
             continue
         img_w = max(1, int(round(world_bbox.w * scale_x)))
         img_h = max(1, int(round(world_bbox.h * scale_y)))
         href = _photo_data_url(photos[photo_idx], img_w, img_h)
-        replacements.append((_marker_path_pattern(elem), _make_image_tag(local_bbox, href)))
-
-    for pattern, image_tag in reversed(replacements):
-        text, count = pattern.subn(image_tag, text, count=1)
-        if count != 1:
-            raise RuntimeError("Failed to replace a green marker in the SVG")
+        parent = parents[marker]
+        parent[list(parent).index(marker)] = _photo_element(marker, local_bbox, href)
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(text, encoding="utf-8")
+    tree.write(output, encoding="utf-8", xml_declaration=True)
     return output
 
 

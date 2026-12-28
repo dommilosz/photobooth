@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Generate default PNG templates with transparent photo slots."""
+"""Generate default PNG templates with transparent photo slots.
+
+Files that already exist are kept, so edited templates survive; --force redraws them.
+"""
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -152,6 +156,10 @@ META = {
 def main() -> None:
     import yaml
 
+    parser = argparse.ArgumentParser(description="Generate the default print templates")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing files")
+    force = parser.parse_args().force
+
     TEMPLATES.mkdir(parents=True, exist_ok=True)
     gens = {
         "strip_4_classic": strip_4_classic,
@@ -160,13 +168,16 @@ def main() -> None:
         "full_1_plus_2": full_1_plus_2,
     }
     for name, fn in gens.items():
-        img = fn()
         png = TEMPLATES / f"{name}.png"
-        img.save(png)
+        if force or not png.exists():
+            img = fn()
+            img.save(png)
+            print(f"Wrote {png} ({img.size[0]}x{img.size[1]})")
         meta_path = TEMPLATES / f"{name}.meta.yaml"
-        with meta_path.open("w", encoding="utf-8") as f:
-            yaml.safe_dump(META[name], f, sort_keys=False)
-        print(f"Wrote {png} ({img.size[0]}x{img.size[1]}) and {meta_path}")
+        if force or not meta_path.exists():
+            with meta_path.open("w", encoding="utf-8") as f:
+                yaml.safe_dump(META[name], f, sort_keys=False)
+            print(f"Wrote {meta_path}")
 
 
 if __name__ == "__main__":
