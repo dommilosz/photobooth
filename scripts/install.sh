@@ -11,11 +11,17 @@ if [[ "$KIOSK_USER" == root ]]; then
   exit 1
 fi
 
+packages=(
+  python3 python3-opencv python3-pyqt5 python3-pyqt5.qtsvg python3-pil
+  python3-yaml python3-requests python3-gpiozero python3-numpy python3-serial
+  cups libcups2-dev v4l-utils network-manager
+)
+# The package would overwrite the newer driver from install-gutenprint.sh (CP1500).
+if [[ ! -e /usr/local/lib/libgutenprint.so.9 ]]; then
+  packages+=(printer-driver-gutenprint)
+fi
 sudo apt-get update
-sudo apt-get install -y \
-  python3 python3-opencv python3-pyqt5 python3-pyqt5.qtsvg python3-pil \
-  python3-yaml python3-requests python3-gpiozero python3-numpy python3-serial \
-  cups libcups2-dev printer-driver-gutenprint v4l-utils network-manager
+sudo apt-get install -y "${packages[@]}"
 
 # Photos, settings and queued uploads are written next to the code, so a clone
 # made with sudo has to be handed over to the kiosk user.
@@ -70,7 +76,7 @@ fi
 cat <<NEXT
 
 Installed for user $KIOSK_USER in $ROOT. What is left:
-  1. Add the printer: docs/printer-setup.md
+  1. Add the printer: docs/printer-setup.md (a SELPHY CP1500 needs scripts/install-gutenprint.sh)
   2. Restart the Pi once, so the new group memberships apply.
   3. Start the kiosk now and at every boot: sudo systemctl enable --now photobooth
      Its log: journalctl -u photobooth -f

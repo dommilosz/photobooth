@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 config/local.yaml
+node_modules/
+enclosure/tools/plan/plan.html
+enclosure/tools/plan/boards.json
