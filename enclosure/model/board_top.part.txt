@@ -1,0 +1,26 @@
+partdown 3
+part "Top board, 260 x 220" {
+  material "MDF" (density: 750 kg/m3)
+  color "#c9a77c"
+  made by drill
+  or made by laser
+  or made by cnc_router
+
+  use base = part("base.part")
+  sketch plan on xy(base.high) { outline = rect(base.box_w, base.lid_d) }
+  board = extrude(plan, base.mdf)
+  // Four blind corner holes from below, 18 mm from the sides and 19 mm from the front and back
+  corner_holes = hole(board.bottom, at: [[-base.cx, base.cy], [base.cx, base.cy], [base.cx, -base.cy], [-base.cx, -base.cy]], d: base.mdf_d, depth: base.blind)
+  // Two blind holes for the clips that hold the cables running under the top board
+  let clip_x = 40 mm
+  let clip_y = 35 mm
+  clip_holes = hole(board.bottom, at: [[-clip_x, -clip_y], [clip_x, -clip_y]], d: base.mdf_d, depth: base.blind)
+
+  // Pear-wood foil on the outside and on the edges; the inside stays bare MDF
+  color board.top "#a9683c"
+  color board.side(outline) "#a9683c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame corner_seats = axis(corner_holes, at: board.bottom)
+  frame clip_seats = axis(clip_holes, at: board.bottom, x: [0, 1, 0])
+}

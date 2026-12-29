@@ -1,0 +1,22 @@
+partdown 3
+part "Hook-and-loop strap 20 mm" {
+  material "Nylon" (density: 700 kg/m3)
+  color "#2f2f31"
+  bought
+
+  use strap_block = part("strap_block.part")
+  param span = 52 mm in 25..80 mm "Width of the strapped power supply"
+  param rise = 38 mm in 15..80 mm "Thickness of the strapped power supply"
+  let strap_len = ceil((2 * (span + rise) + 80 mm) / 10 mm) * 10 mm
+  designation "Hook-and-loop cable strap 20 mm, at least {strap_len:mm} mm long"
+  // The loop runs through the tunnel of the block and around the power supply
+  let z0 = strap_block.floor + 0.7 mm
+  let z1 = strap_block.high + rise
+  sketch loop on yz {
+    outer = rect(span + 3.6 mm, z1 + 1.8 mm - z0, center: [0, (z0 + z1 + 1.8 mm) / 2], corner: 2 mm)
+    inner = rect(span + 0.4 mm, z1 + 0.2 mm - z0 - 1.6 mm, center: [0, (z0 + 1.6 mm + z1 + 0.2 mm) / 2], corner: 0.6 mm)
+    ring = outer - inner
+  }
+  band = extrude(loop, 19 mm, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

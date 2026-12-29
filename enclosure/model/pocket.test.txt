@@ -1,0 +1,91 @@
+{
+ "title": "Lifting the tray",
+ "format": "5.160",
+ "target": 3,
+ "maxDeflection": "2 mm",
+ "body": "pocket",
+ "inputs": [
+  "base.printer_front",
+  "base.in_x",
+  "pocket.t",
+  "pocket.beam_t",
+  "pocket.roof_t",
+  "(20 N * (tray.xmax - base.printer_back - 24 mm) + printer.mass * gravity * (base.printer_back + 24 mm)) / (base.printer_front - base.printer_back - 24 mm)"
+ ],
+ "partMaterial": "PLA",
+ "madeFor": {
+  "loads": "source=dg2076i2166136261;axis=z;parts=01pwn,2,0 2hyzw,4,0 2rc3q,4,0 3aq3n,62,6 40t0x,1,0 4iv5w,6,0 7grjv,1,0 7w25x,1,0 ak0ct,1,1 b51sg,1,0 c2566,1,0 cie9w,4,0 dlee9,10,1 ewowf,1,0 eyqus,1,0 f4y4n,1,0 h3m7y,1,1 h77d8,1,1 js75e,1,0 kmbkm,1,0 kroi0,1,0 lyg9w,1,1 mvwzr,1,0 my38c,1,0 njw7t,1,0 ojxsz,1,0 oq8ty,1,0 p1bpw,4,0 quneb,1,0 syq3g,1,1 t2uxe,1,0 u0zxw,1,1 u266d,1,0 uj4gc,1,0 vyosl,1,1 wfnms,2,0 wi3sj,64,6 yuj32,1,0 z1rmq,3,0;3aq3n:contact=59.5,121,115,115,115,115,115,115,121,121,121,121,121,121 -66.5,97.5,-55.3,-55.3,-12.8,37.3,80.8,80.8,-49.8,-49.8,-7.3,42.7,86.2,86.2 41.5,121,59.8,59.8,75.8,75.8,99.3,99.3,65.2,65.2,81.2,81.2,104.7,104.7;ak0ct:contact=59.5,121,121,121 -66.5,97.5,-66.5,97.5 41.5,121,41.5,121;dlee9:contact=59.5,121,91,121 -66.5,97.5,70,97.5 41.5,121,41.5,41.5;h3m7y:contact=59.5,121,59.5,114.5 -66.5,97.5,-66.5,97.5 41.5,121,53,110.6;h77d8:contact=59.5,121,59.5,121 -66.5,97.5,-38.5,69.5 41.5,121,71.6,75;lyg9w:contact=59.5,121,59.5,121 -66.5,97.5,-34.5,65.5 41.5,121,58.3,58.7;syq3g:contact=59.5,121,59.5,105 -66.5,97.5,-66.5,-13 41.5,121,49.8,121;u0zxw:contact=59.5,121,121,121 -66.5,97.5,-66.5,97 41.5,121,41.5,104;vyosl:contact=59.5,121,59.5,121 -66.5,97.5,-47,78 41.5,121,56.6,102.1;wi3sj:contact=59.5,121,121,121,121,121,121,121,121,121,121,121,121,121 -66.5,97.5,-54.5,-54.5,-12,38,81.5,81.5,-50.5,-50.5,-8,42,85.5,85.5 41.5,121,60.5,60.5,76.5,76.5,100,100,64.5,64.5,80.5,80.5,104,104;ak0ct:material=MDF;3aq3n:material=304 stainless;wi3sj:material=360 brass;u0zxw:material=PLA;base.printer_front @ base.printer_front:mm1:66 @ base.printer_front=66;base.in_x @ base.in_x:mm1:121 @ base.in_x=121;pocket.t @ pocket.t:mm1:3 @ pocket.t=3;pocket.beam_t @ pocket.beam_t:mm1:7 @ pocket.beam_t=7;pocket.roof_t @ pocket.roof_t:mm1:5 @ pocket.roof_t=5;(20 N * (tray.xmax - base.printer_back - 24 mm) + printer.mass * gravity * (base.printer_back + 24 mm)) / (base.printer_front - base.printer_back - 24 mm) @ tray.xmax:mm1:249 base.printer_back:mm1:-67 printer.mass:g1:850 base.printer_front:mm1:66 @ (20*(tray.xmax-base.printer_back-24)+((printer.mass*9806.65*(base.printer_back+24))/1000000))/(base.printer_front-base.printer_back-24)=50.2896;ojxsz:layout=57200,0,0,0,14.5,61.5,164,79.5;syq3g:layout=31700,0,0,-65,125.3,61.5,164,79.5;h3m7y:layout=33500,0,23.8,5.5,81.8,61.5,164,79.5;vyosl:layout=25400,0,147.5,15.5,79.3,61.5,164,79.5;making=rx3hfz;weighed=18agkx5,qhhciq;#=2no5b1",
+  "touches": "0=1;0:ak0ct=0.34;0:3aq3n=1;1=1;1:ak0ct=0.33;1:3aq3n=1;2=1;2:ak0ct=0.33;2:3aq3n=1;3=1;3:ak0ct=0.33;3:3aq3n=1;4=1;4:ak0ct=0.34;4:wi3sj=0.34;4:3aq3n=1;4:vyosl=0.72;5=1;5:ak0ct=0.34;5:wi3sj=0.34;5:3aq3n=1;5:vyosl=0.72;6=1;6:ak0ct=1;6:u0zxw=0.71;7=1;7:syq3g=0.3;7:h3m7y=1;7:vyosl=0.81;8=1;8:h3m7y=1",
+  "strength": "formed=",
+  "answer": "source=dg2076i2166136261;axis=z;solid=114478547;strength=2119484615;up=[0,0,1];asked=2282976748;seconds=26"
+ },
+ "partBox": [
+  [59.5,-66.5,41.5],
+  [121,97.5,121]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": "60 s",
+ "temperature": "45 °C",
+ "clamps": [
+  {
+   "name": "Screw 1",
+   "faces": [
+    "screws hole [1,0,0] from [118,-54.2,60.8] to [121,-50.8,64.2] 0t7z-lbb2-277-x47f-9huh-@p8lg"
+   ]
+  },
+  {
+   "name": "Screw 2",
+   "faces": [
+    "screws hole [1,0,0] from [118,-54.2,76.8] to [121,-50.8,80.2] 0t7z-c520-277-x9s6-ugvc-@nujd"
+   ]
+  },
+  {
+   "name": "Screw 3",
+   "faces": [
+    "screws hole [1,0,0] from [118,81.8,60.8] to [121,85.2,64.2] 0t7z-bkrc-277-ugvc-x9s6-@qtuz"
+   ]
+  },
+  {
+   "name": "Screw 4",
+   "faces": [
+    "screws hole [1,0,0] from [118,81.8,76.8] to [121,85.2,80.2] 0t7z-kr0e-277-9huh-x47f-@pldu"
+   ]
+  },
+  {
+   "name": "Screw 5",
+   "faces": [
+    "top_screws hole [-1,0,0] from [118,-11.7,100.3] to [121,-8.3,103.7] 0t7z-em1k-277-8ob4-gqc3-@ok9s"
+   ]
+  },
+  {
+   "name": "Screw 6",
+   "faces": [
+    "top_screws hole [-1,0,0] from [118,38.3,100.3] to [121,41.7,103.7] 0t7z-seke-277-gqc3-8ob4-@1sjb"
+   ]
+  },
+  {
+   "name": "Right board",
+   "faces": [
+    "flange flat [1,0,0] from [121,-66.5,41.5] to [121,97.5,121] 0t7z-lpm3-56-@j36e"
+   ],
+   "rests": true
+  }
+ ],
+ "forces": [
+  {
+   "name": "Pull",
+   "faces": [
+    "roof flat [-1,0,0] from [66.5,-47.5,90] to [66.5,78.5,111.4] 0t7z-lpm3-38-@6sxs"
+   ],
+   "force": ["50 N",0,0]
+  },
+  {
+   "name": "Middle hook",
+   "faces": [
+    "ribs flat [0,0,-1] from [59.5,11.5,111.4] to [66.5,19.5,111.4] 0t7z-m3x4-100-no07-@2qla"
+   ],
+   "force": [0,0,"50 N"]
+  }
+ ]
+}

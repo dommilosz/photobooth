@@ -1,0 +1,32 @@
+partdown 3
+part "Strap block" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param strap_w = 20 mm in 15..25 mm "Strap width"
+  let size = strap_w + 5 mm
+  // why: 2.5 mm remain under the head of the M3 x 8 screw, so the screw reaches 5.5 mm into the insert in the board
+  let under = 2.5 mm
+  let floor = under + 3.5 mm
+  let gap = 3 mm
+  let high = floor + gap + 2.4 mm
+
+  // Square block with a tunnel for the strap
+  sketch profile on xz {
+    outer = rect(size, high, center: [0, high / 2], corner: [0, 0, 2 mm, 2 mm])
+    tunnel = rect(strap_w + 0.6 mm, gap, center: [0, floor + gap / 2], corner: 0.8 mm)
+    ring = outer - tunnel
+  }
+  body = extrude(profile, size, both: true)
+  // Screw from inside the box; its head hides under the strap
+  mount = hole(body.top, at: [0, 0], d: base.screw_d, counterbore_d: base.head_d, counterbore_depth: high - under)
+
+  frame seat = place(body.bottom, at: [0, 0])
+  frame head = place(origin: [0, 0, under], z: [0, 0, 1], x: [1, 0, 0])
+  frame ring_seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // why: the tunnel stands upright, so it prints without a bridge and the strap pulls along the layers
+  frame print_bed = place(body.front, at: [0, 0])
+}

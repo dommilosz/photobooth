@@ -1,0 +1,259 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>loading</title>
+<script type="importmap">{"imports": {"three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/"}}</script>
+<script type="module">
+// Two kinds of pictures:
+//   photo  the finished booth with wood foil, a lit screen and a printed photo
+//   tiles  drawings for the assembly steps: old parts are pale, new parts orange, their screws and inserts blue
+// Everything is in millimetres, x to the right as seen from the front, y to the back, z up.
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const FONT = 'Inter, "Helvetica Neue", Arial, "DejaVu Sans", sans-serif';
+const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const surroundings = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+
+const texture = async (url, wrap) => {
+  const t = await new T.TextureLoader().loadAsync(url);
+  t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (wrap) t.wrapS = t.wrapT = T.MirroredRepeatWrapping;
+  return t;
+};
+const [gltf, fusion, wood, screen, photo] = await Promise.all([
+  new GLTFLoader().loadAsync('/model.glb'), new GLTFLoader().loadAsync('/fusion.glb'), texture('wood.jpg', true), texture('screen.png'), texture('sample-photo.jpg')]);
+
+// All parts by name, with geometry already moved into place.
+const parts = {};
+gltf.scene.updateMatrixWorld(true);
+const toMillimetres = new T.Matrix4().set(1000, 0, 0, 0, 0, 0, -1000, 0, 0, 1000, 0, 0, 0, 0, 0, 1);
+fusion.scene.updateMatrixWorld(true);
+for (const [prefix, file] of [['', gltf], ['fusion: ', fusion]]) for (const [index, node] of file.parser.json.nodes.entries()) {
+  if (node.mesh === undefined) continue;
+  const object = await file.parser.getDependency('node', index);
+  object.updateWorldMatrix(true, false);
+  const geometry = object.geometry.clone().applyMatrix4(object.matrixWorld).applyMatrix4(toMillimetres);
+  geometry.computeBoundingBox();
+  // The Fusion file stands 1 mm higher, and its boards are 10 mm thick instead of 9.
+  if (prefix) { geometry.translate(0, geometry.boundingBox.min.y < -101 ? 1 : 0, -1); geometry.computeBoundingBox(); }
+  parts[prefix + node.name] = { geometry, colour: object.material.color, cable: node.name.startsWith('cable: ') };
+}
+const names = Object.keys(parts);
+const groups = (await (await fetch('pictures.json')).json()).groups;
+const pick = list => {
+  const found = new Set();
+  for (const pattern of list || []) {
+    if (pattern[0] === '@') { pick(groups[pattern.slice(1)]).forEach(n => found.add(n)); continue; }
+    const re = new RegExp('^' + pattern.replace(/[.[\]()+?^$|]/g, '\\$&').replace(/\*/g, '.*') + '$');
+    const hits = names.filter(n => re.test(n) || n.startsWith(pattern + '['));
+    if (!hits.length) throw new Error('no part called ' + pattern);
+    hits.forEach(n => found.add(n));
+  }
+  return found;
+};
+const material = (colour, more = {}) => new T.MeshPhysicalMaterial({ color: colour, roughness: .6, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...more });
+const isBoard = n => n === 'base' || n.startsWith('board_');
+const isMetal = n => /^(scr_|ins_|wash_)|\.(scr|ins)_/.test(n);
+
+// Boards for the photo pictures: foil outside and on the edges, plain MDF in the holes.
+const FACE = { board_front: [1, -109, 0, 2, .13, .2], board_back: [1, 109, 0, 2, .62, .4], board_left: [0, -130, 1, 2, .41, .05],
+  board_right: [0, 130, 1, 2, .77, .6], board_top: [2, 408, 0, 1, .3, .1], base: [2, 10, 0, 1, .5, .5] };
+function foiled(name, inside) {
+  const g = parts[name].geometry.toNonIndexed(), p = g.getAttribute('position'), [axis, level, u, v, du, dv] = FACE[name];
+  const box = parts[name].geometry.boundingBox, low = box.min.toArray(), high = box.max.toArray();
+  const uv = new Float32Array(p.count * 2), groups = [[], [], []], near = (a, b) => Math.abs(a - b) < .02;
+  for (let t = 0; t < p.count; t += 3) {
+    const c = [0, 1, 2].map(k => [p.getX(t + k), p.getY(t + k), p.getZ(t + k)]);
+    const on = (a, l) => c.every(q => near(q[a], l));
+    const face = on(axis, level), back = on(axis, near(level, high[axis]) ? low[axis] : high[axis]);
+    let edge = -1;
+    for (const a of [0, 1, 2]) if (a !== axis && (on(a, low[a]) || on(a, high[a]))) edge = a;
+    // the grain runs on round an edge, so there the depth is added across that edge only
+    c.forEach((q, k) => {
+      const depth = q[axis] - level;
+      uv[(t + k) * 2] = (q[u] + (edge === u ? depth : 0)) / 300 + du;
+      uv[(t + k) * 2 + 1] = (q[v] + (edge === v ? depth : 0)) / 420 + dv;
+    });
+    groups[face || edge >= 0 ? 0 : back ? 1 : 2].push(t);
+  }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  const order = [], ranges = [];
+  groups.forEach((list, m) => { ranges.push([order.length, list.length * 3, m]); list.forEach(t => order.push(t, t + 1, t + 2)); });
+  g.setIndex(order);
+  ranges.forEach(r => g.addGroup(...r));
+  return new T.Mesh(g, [material('#ffffff', { map: wood, roughness: .46, clearcoat: .28, clearcoatRoughness: .42 }), material(inside, { roughness: .85 }), material('#c9a77c', { roughness: .9 })]);
+}
+
+function photoScene(spec) {
+  const world = new T.Group(), hide = pick(spec.hide), aids = pick(['jig', 'stop', 'guide', 'ins_stop', 'scr_stop']);
+  for (const n of names) {
+    if (hide.has(n) || aids.has(n) || n.startsWith('fusion: ') || (parts[n].cable && !spec.cables)) continue;
+    let mesh;
+    if (isBoard(n)) mesh = foiled(n, spec.inside || '#8a5531');
+    else {
+      const look = isMetal(n) ? material(n.includes('ins_') ? '#c9a54a' : '#26282b', { metalness: .7, roughness: .4 })
+        : n.startsWith('tray') || n === 'inner_lid' ? material('#dfe3e6', { roughness: .45 })
+          : n === 'photo' ? material('#f7f3e6') : new T.MeshPhysicalMaterial({ color: parts[n].colour, roughness: .6 });
+      mesh = new T.Mesh(parts[n].geometry, look);
+    }
+    world.add(mesh);
+  }
+  if (!hide.has('screen')) {
+    const lit = new T.Mesh(new T.PlaneGeometry(154, 90.2), new T.MeshBasicMaterial({ map: screen, toneMapped: false }));
+    lit.position.set(0, -113.3, 127.25); lit.rotation.x = Math.PI / 2; world.add(lit);
+  }
+  if (spec.photo) {
+    const white = material('#ffffff', { roughness: .5 }), top = material('#ffffff', { map: photo, roughness: .22, clearcoat: .5 });
+    const sheet = new T.Mesh(new T.BoxGeometry(148, 100, .5), [white, white, white, white, top, white]);
+    sheet.position.set(143.4, 15.5, 85.1); sheet.rotation.y = -7.2 * Math.PI / 180; world.add(sheet);
+  }
+  return world;
+}
+
+function photoPicture(spec, W, H) {
+  const scene = new T.Scene(), world = photoScene(spec);
+  world.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  scene.background = new T.Color('#ece9e4'); scene.environment = surroundings; scene.environmentIntensity = .62; scene.environmentRotation.set(Math.PI / 2, 0, 0); scene.add(world);
+  const floor = new T.Mesh(new T.PlaneGeometry(9000, 9000), new T.ShadowMaterial({ color: '#3a2f26', opacity: .26 }));
+  floor.position.z = -.2; floor.receiveShadow = true; scene.add(floor);
+  const sun = spec.light || [-330, -440, 1080], soft = 10;
+  for (let i = 0; i < soft; i++) {
+    const angle = i * 2.399963, r = 150 * Math.sqrt((i + .5) / soft), light = new T.DirectionalLight('#fff4e4', 2.5 / soft);
+    light.position.set(sun[0] + Math.cos(angle) * r, sun[1] + Math.sin(angle) * r, sun[2] + Math.sin(angle * 1.7) * 40);
+    light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -.0006; light.shadow.normalBias = .9;
+    Object.assign(light.shadow.camera, { left: -430, right: 430, bottom: -430, top: 430, far: 2400 });
+    scene.add(light);
+  }
+  const fill = new T.DirectionalLight('#dfe9ff', spec.fill ? 1.1 : .55); fill.position.set(...(spec.fill || [700, -300, 420])); scene.add(fill);
+  const camera = new T.PerspectiveCamera(spec.fov || 26, W / H, 10, 8000);
+  camera.up.set(0, 0, 1); camera.position.set(...spec.eye); camera.lookAt(...spec.at);
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+  renderer.setPixelRatio(2); renderer.setSize(W, H); renderer.render(scene, camera);
+  return { canvas: renderer.domElement, camera };
+}
+
+const LINE = new T.LineBasicMaterial({ color: '#3a4047' }), FAINT = new T.LineBasicMaterial({ color: '#9aa1a9' });
+const edges = {};
+const outline = n => edges[n] ||= new T.EdgesGeometry(parts[n].geometry, 28);
+
+function tilePicture(tile, W, H) {
+  const scene = new T.Scene(), world = new T.Group();
+  scene.background = new T.Color('#ffffff'); scene.environment = surroundings; scene.environmentIntensity = .42; scene.environmentRotation.set(Math.PI / 2, 0, 0); scene.add(world);
+  const fresh = pick(tile.new), pins = pick(tile.pins), ghost = pick(tile.ghost), shown = new Set([...pick(tile.show), ...fresh, ...pins, ...ghost]);
+  pick(tile.hide).forEach(n => { shown.delete(n); fresh.delete(n); pins.delete(n); });
+  const shift = {};
+  for (const m of tile.moves || []) for (const n of pick(m.parts)) shift[n] = new T.Vector3(...m.by).add(shift[n] || new T.Vector3());
+  const corners = [];
+  for (const n of shown) {
+    const p = parts[n], colour = pins.has(n) ? '#1b6ec2' : fresh.has(n) ? '#f28c28' : p.cable ? p.colour : tile.real ? p.colour.clone().multiplyScalar(.8)
+      : isBoard(n) ? '#e6cfa8' : isMetal(n) ? '#767d86' : '#c3c8ce';
+    const look = ghost.has(n) ? material(colour, { transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide }) : material(colour, { roughness: .75 });
+    const mesh = new T.Mesh(p.geometry, look); mesh.castShadow = mesh.receiveShadow = !ghost.has(n);
+    const group = new T.Group(); group.add(mesh);
+    if (!p.cable) group.add(new T.LineSegments(outline(n), ghost.has(n) ? FAINT : LINE));
+    if (shift[n]) {
+      group.position.copy(shift[n]);
+      const a = p.geometry.boundingBox.getCenter(new T.Vector3()), b = a.clone().add(shift[n]);
+      if (tile.lines !== false && (pins.has(n) || tile.lines !== 'pins' && fresh.has(n) && shift[n].length() > 25)) {
+        const l = new T.Line(new T.BufferGeometry().setFromPoints([a, b]), new T.LineBasicMaterial({ color: pins.has(n) ? '#1b6ec2' : '#c96a12', depthTest: false }));
+        l.renderOrder = 5; world.add(l);
+      }
+    }
+    world.add(group);
+    const box = p.geometry.boundingBox.clone().translate(shift[n] || new T.Vector3());
+    if (!(tile.fit && !pick(tile.fit).has(n))) for (let i = 0; i < 8; i++) corners.push(new T.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+  }
+  for (const b of tile.boxes || []) {
+    const box = new T.BoxGeometry(...b.size), group = new T.Group(), mesh = new T.Mesh(box, material(b.colour, { roughness: .6 }));
+    mesh.castShadow = mesh.receiveShadow = true; group.add(mesh, new T.LineSegments(new T.EdgesGeometry(box), LINE)); group.position.set(...b.at); world.add(group);
+    for (let i = 0; i < 8; i++) corners.push(new T.Vector3(...b.at.map((v, k) => v + b.size[k] / 2 * (i >> k & 1 ? 1 : -1))));
+  }
+  for (const r of tile.ropes || []) {
+    const path = new T.CatmullRomCurve3(r.route.map(p => new T.Vector3(...p)), false, 'centripetal');
+    const rope = new T.Mesh(new T.TubeGeometry(path, 200, r.thick / 2, 12), material(r.colour, { roughness: .8 }));
+    rope.castShadow = rope.receiveShadow = true; world.add(rope);
+    if (!tile.fit) r.route.forEach(p => corners.push(new T.Vector3(...p)));
+  }
+  const camera = new T.PerspectiveCamera(16, W / H, 20, 20000), eye = new T.Vector3(...tile.from).normalize();
+  camera.up.set(...(tile.up || [0, 0, 1]));
+  const at = new T.Vector3(); corners.forEach(c => at.add(c)); at.divideScalar(corners.length);
+  const [left, top, right, bottom] = tile.pad || [.04, .04, .04, .04];
+  let distance = 2500;
+  for (let i = 0; i < 12; i++) {
+    camera.position.copy(at).addScaledVector(eye, distance); camera.lookAt(at); camera.updateMatrixWorld();
+    const q = corners.map(c => c.clone().project(camera)), xs = q.map(c => c.x), ys = q.map(c => c.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const wx = -1 + 2 * left, wX = 1 - 2 * right, wy = -1 + 2 * bottom, wY = 1 - 2 * top;
+    const grow = Math.max((x1 - x0) / (wX - wx), (y1 - y0) / (wY - wy)), half = distance * Math.tan(8 * Math.PI / 180);
+    distance *= grow;
+    const sx = (x0 + x1) / 2 - (wx + wX) / 2 * grow, sy = (y0 + y1) / 2 - (wy + wY) / 2 * grow;
+    const e = camera.matrixWorld.elements;
+    at.addScaledVector(new T.Vector3(e[0], e[1], e[2]), sx * half * W / H).addScaledVector(new T.Vector3(e[4], e[5], e[6]), sy * half);
+  }
+  camera.position.copy(at).addScaledVector(eye, distance); camera.lookAt(at); camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements, side = new T.Vector3(e[0], e[1], e[2]), high = new T.Vector3(e[4], e[5], e[6]);
+  const sun = new T.DirectionalLight('#ffffff', 1.45);
+  sun.position.copy(at).addScaledVector(eye, 700).addScaledVector(side, -420).addScaledVector(high, 620); sun.target.position.copy(at);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0005; sun.shadow.normalBias = .8; sun.shadow.radius = 5;
+  Object.assign(sun.shadow.camera, { left: -420, right: 420, bottom: -420, top: 420, near: 50, far: 2600 });
+  scene.add(sun, sun.target, new T.HemisphereLight('#ffffff', '#d8d3ca', .95));
+  renderer.toneMapping = T.NoToneMapping; renderer.setPixelRatio(2); renderer.setSize(W, H); renderer.render(scene, camera);
+  return { canvas: renderer.domElement, camera, shift };
+}
+
+// Labels with a thin line to a point of the model: either `at`, or a `spot` in the box around a `part`,
+// from 0,0,0 to 1,1,1. `to` is the place of the text in the tile, from 0,0 to 1,1.
+function labels(ctx, list, { camera, shift = {} }, X, Y, W, H, size = 15) {
+  for (const l of list || []) {
+    const point = new T.Vector3(...(l.at || [0, 0, 0]));
+    if (l.part) {
+      const box = parts[l.part].geometry.boundingBox, f = l.spot || [.5, .5, .5];
+      point.set(...['x', 'y', 'z'].map((a, i) => box.min[a] + (box.max[a] - box.min[a]) * f[i])).add(shift[l.part] || new T.Vector3());
+    }
+    const q = point.project(camera), px = X + (q.x + 1) / 2 * W, py = Y + (1 - q.y) / 2 * H;
+    const lines = l.text.split('\n'), step = size * 1.25;
+    ctx.font = `600 ${size}px ${FONT}`;
+    const width = Math.max(...lines.map(t => ctx.measureText(t).width)), leftSide = l.side ? l.side === 'left' : X + l.to[0] * W < px;
+    const anchor = l.side === 'top' || l.side === 'bottom' ? 'center' : leftSide ? 'right' : 'left';
+    const before = anchor === 'right' ? width + 11 : anchor === 'center' ? width / 2 + 6 : 0, after = anchor === 'left' ? width + 11 : anchor === 'center' ? width / 2 + 6 : 0;
+    const endX = Math.min(Math.max(X + l.to[0] * W, X + before), X + W - after), endY = Y + l.to[1] * H;
+    ctx.lineWidth = 3.2; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(endX, endY); ctx.lineTo(px, py); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = '#1d2125'; ctx.beginPath(); ctx.moveTo(endX, endY); ctx.lineTo(px, py); ctx.stroke();
+    ctx.fillStyle = '#1d2125'; ctx.beginPath(); ctx.arc(px, py, 2.6, 0, 7); ctx.fill();
+    ctx.textAlign = anchor; ctx.textBaseline = 'middle';
+    const gap = 5, x = anchor === 'right' ? endX - gap : anchor === 'left' ? endX + gap : endX;
+    const y0 = l.side === 'top' ? endY - gap - step * (lines.length - .5) : l.side === 'bottom' ? endY + gap + step / 2 : endY - (lines.length - 1) * step / 2;
+    const bx = anchor === 'right' ? x - width - 4 : anchor === 'left' ? x - 4 : x - width / 2 - 4;
+    ctx.fillStyle = 'rgba(255,255,255,.86)'; ctx.fillRect(bx, y0 - step / 2 - 1, width + 8, step * lines.length + 2);
+    ctx.fillStyle = '#1d2125'; lines.forEach((t, i) => ctx.fillText(t, x, y0 + i * step));
+  }
+}
+
+window.draw = spec => {
+  const [W, H] = spec.size || [900, 620], canvas = document.createElement('canvas'), k = spec.scale || 2;
+  canvas.width = W * k; canvas.height = H * k;
+  const ctx = canvas.getContext('2d'); ctx.scale(k, k); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
+  if (spec.photo_of) {
+    const view = photoPicture(spec.photo_of, W, H);
+    ctx.drawImage(view.canvas, 0, 0, W, H); labels(ctx, spec.labels, view, 0, 0, W, H, spec.text);
+  } else {
+    const columns = spec.columns || spec.tiles.length, rows = Math.ceil(spec.tiles.length / columns), w = W / columns, h = H / rows;
+    spec.tiles.forEach((tile, i) => {
+      const x = i % columns * w, y = Math.floor(i / columns) * h, foot = tile.title ? (spec.foot || 30) : 0;
+      const view = tilePicture(tile, w, h - foot);
+      ctx.drawImage(view.canvas, x, y, w, h - foot); labels(ctx, tile.labels, view, x, y, w, h - foot, spec.text);
+      if (tile.title) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1d2125';
+        const lines = tile.title.split('\n');
+        lines.forEach((t, j) => { ctx.font = `${j ? 500 : 650} ${j ? 13 : 15}px ${FONT}`; ctx.fillStyle = j ? '#4a5159' : '#1d2125'; ctx.fillText(t, x + w / 2, y + h - foot + 13 + j * 18); });
+      }
+    });
+  }
+  return canvas.toDataURL('image/jpeg', spec.quality || .86);
+};
+window.partNames = names;
+document.title = 'ready';
+</script>

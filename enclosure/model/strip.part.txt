@@ -1,0 +1,19 @@
+partdown 3
+part "Power strip, example" {
+  mass 350 g
+  color "#dcdcd8"
+  bought
+  designation "Power strip, 2-3 sockets with a switch, shuttered contacts and a CE mark, at most 190 x 55 mm"
+
+  // rough: a typical strip with 3 sockets; yours may differ, because straps hold it
+  param length = 188 mm in 120..200 mm "Length of the power strip"
+  sketch plan on xy { outline = rect(length, 52 mm, corner: 6 mm) }
+  body = extrude(plan, 38 mm)
+  soft = chamfer(edges(body.top, body.sides), 2 mm)
+  sketch sockets_plan on body.top { sockets = repeat(circle(d: 39 mm), at: row(from: [-58 mm, 0], to: [58 mm, 0], count: 3)) }
+  sockets = cut(sockets_plan, depth: 14 mm)
+  color sockets.floor "#8a8d90"
+  frame base_seat = place(body.bottom, at: [0, 0])
+  frame plugs = place(origin: [-58 mm, 0, 24 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame plug_b = place(origin: [58 mm, 0, 24 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

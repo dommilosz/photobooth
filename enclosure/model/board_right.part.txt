@@ -1,0 +1,45 @@
+partdown 3
+part "Right side board, 200 x 380" {
+  material "MDF" (density: 750 kg/m3)
+  color "#c9a77c"
+  made by saw then drill
+  or made by laser
+  or made by cnc_router
+
+  use base = part("base.part")
+  let low = base.low
+  sketch plan on yz(base.in_x) {
+    outline = rect(base.side_d, base.wall_h, center: [0, low + base.wall_h / 2])
+    // Window for the paper tray; the frame covers its edges
+    window = rect(base.win_w, base.win_h, center: [base.win_y, base.win_z], corner: 5 mm)
+    sheet = outline - window
+  }
+  board = extrude(plan, base.mdf)
+
+  // Five blind holes from inside for the corner blocks, 18 mm from the front and back edges
+  let hy = base.in_y - base.hole_a
+  joint_holes = hole(board.left, at: [[hy, low + base.hole_c], [-hy, low + base.hole_c], [-hy, base.high - base.hole_c], [hy, base.high - base.hole_c], [hy, low + base.hole_mid]], d: base.mdf_d, depth: base.blind)
+  // Four blind holes for the cables: two for the reels and two for the comb
+  let reel_h = 150 mm
+  let reel_y = 45 mm
+  let comb_h = 210 mm
+  let comb_y = -8 mm
+  let comb_s = 33 mm
+  cable_holes = hole(board.left, at: [[reel_y, low + reel_h], [-reel_y, low + reel_h], [-(comb_y - comb_s), low + comb_h], [-(comb_y + comb_s), low + comb_h]], d: base.mdf_d, depth: base.blind)
+
+  // Two blind holes above the window hold the top of the tray pocket
+  pocket_holes = hole(board.left, at: [[-base.pocket_ya, base.pocket_z], [-base.pocket_yb, base.pocket_z]], d: base.mdf_d, depth: base.blind)
+
+  // Pear-wood foil on the outside and on the edges; the inside stays bare MDF
+  color board.right "#a9683c"
+  color board.side(outline) "#a9683c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame pocket_seats = axis(pocket_holes, at: board.left)
+  frame joint_seats = axis(joint_holes, at: board.left)
+  frame cable_seats = axis(cable_holes, at: board.left)
+  frame reel_seats = axis(cable_holes[0] + cable_holes[1], at: board.left, x: [0, 0, 1])
+  frame comb_seat = place(origin: [base.in_x, comb_y, low + comb_h], z: [-1, 0, 0], x: [0, 1, 0])
+  // Centre of the window on the outer face, for the frame
+  frame window_seat = place(origin: [base.in_x + base.mdf, 0, base.win_z], z: [1, 0, 0], x: [0, 1, 0])
+}

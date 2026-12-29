@@ -1,0 +1,13 @@
+{
+  "name": "photobooth-enclosure-pictures",
+  "private": true,
+  "description": "Renders the pictures of the enclosure from photobooth-with-mounts.glb",
+  "type": "commonjs",
+  "scripts": {
+    "render": "node render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0",
+    "three": "^0.170.0"
+  }
+}

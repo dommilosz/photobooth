@@ -1,0 +1,24 @@
+partdown 3
+part "Depth stop for a 4 mm drill bit" {
+  material "PLA"
+  color "#2f7f86"
+  made by print(walls: 5, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param drill_d = 4 mm in 3..6 mm "Drill bit diameter"
+  let size = 19 mm
+  let high = 12 mm
+  // Block that slides onto the drill bit; it lands on the jig when the hole is 7 mm deep
+  sketch plan on xy { outline = rect(size, size, corner: 4 mm) }
+  body = extrude(plan, high)
+  bore = hole(body.top, at: [0, 0], d: drill_d + 0.3 mm)
+  // An M3 x 8 screw in an insert clamps the stop on the drill bit
+  sketch set_plan on yz(size / 2) { set = circle(d: 3.2 mm, center: [0, high / 2]) }
+  set = cut(set_plan, depth: size / 2)
+  sketch seat_plan on yz(size / 2) { seat_hole = circle(d: base.insert_d, center: [0, high / 2]) }
+  seat_hole = cut(seat_plan, depth: 6 mm)
+  frame seat = place(body.bottom, at: [0, 0])
+  frame mouth = place(origin: [size / 2, 0, high / 2], z: [1, 0, 0])
+  frame print_bed = place(body.bottom, at: [0, 0])
+}

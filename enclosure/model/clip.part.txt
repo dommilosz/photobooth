@@ -1,0 +1,38 @@
+partdown 3
+part "Clip for HDMI and two USB cables" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  // rough: cable thicknesses estimated from photos, measure yours with a calliper
+  param hdmi_d = 7 mm in 5..9 mm "HDMI cable thickness"
+  param usb_d = 4.5 mm in 3..6 mm "USB cable thickness"
+  let wall = 2.5 mm
+  let under = 2.5 mm
+  // Valley for the head of an M3 x 8 screw
+  let half = 4.2 mm
+  let a_w = hdmi_d + 0.4 mm
+  let b_w = 2 * usb_d + 0.4 mm
+  let xa = -(half + wall + a_w / 2)
+  let xb = half + wall + b_w / 2
+
+  // Profile across the cables: a hump for HDMI, a valley for the screw, a hump for two USB cables
+  // why: the clip is rigid and a screw holds it, because a PLA snap would soon break
+  sketch profile on xz {
+    hump_a = rect(a_w + 2 * wall, hdmi_d + wall, center: [xa, (hdmi_d + wall) / 2], corner: [0, 0, 3.5 mm, 3.5 mm])
+    hump_b = rect(b_w + 2 * wall, usb_d + wall, center: [xb, (usb_d + wall) / 2], corner: [0, 0, 2.5 mm, 2.5 mm])
+    web = rect(2 * half + 2 * wall, under, center: [0, under / 2])
+    room_a = slot(from: [xa, -10 mm], to: [xa, hdmi_d - a_w / 2 - 0.2 mm], width: a_w)
+    room_b = rect(b_w, 2 * usb_d - 0.4 mm, center: [xb, 0], corner: 1.8 mm)
+    outline = hump_a + hump_b + web - room_a - room_b
+  }
+  body = extrude(profile, 12 mm, both: true)
+  screw = hole(body.top.near([0, 0, under]), at: [0, 0], d: base.screw_d)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame head = place(origin: [0, 0, under], z: [0, 0, 1], x: [1, 0, 0])
+  // why: it prints on its side, so the layers run along the humps and no supports are needed
+  frame print_bed = place(body.front, at: [0, 0])
+}

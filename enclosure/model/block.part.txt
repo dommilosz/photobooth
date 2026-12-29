@@ -1,0 +1,47 @@
+partdown 3
+part "Corner block" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 6, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  or made by machine, material "6061-T6"
+
+  use base = part("base.part")
+  let l = base.leg
+  let h = base.block_h
+  let a = base.hole_a
+  let b = base.hole_b
+  let c = base.hole_c
+  let out = 2 * l
+
+  // Triangular post: two faces lie on two boards, the underside on a third
+  // why: it is symmetrical, so the same print fits all eight corners and the edges
+  sketch plan on xy { outline = polygon([[1.5 mm, 0], [l, 0], [l, 4 mm], [4 mm, l], [0, l], [0, 1.5 mm]]) }
+  block = extrude(plan, h)
+
+  // Three identical holes, one per board: an insert seat on the board side, room for a screw head on the inside
+  // why: every block can then take a screw from outside into its own insert, or a screw from inside into an insert in the board
+  seat_x = hole(block.left, at: [-a, c], d: base.screw_d, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+  seat_y = hole(block.front, at: [a, c], d: base.screw_d, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+  seat_z = hole(block.bottom, at: [b, -b], d: base.screw_d, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+  sketch room_x_plan on yz(base.head_at + out) { room = circle(d: base.head_d, center: [a, c]) }
+  room_x = cut(room_x_plan, depth: out)
+  sketch room_y_plan on xz(-base.head_at) { room = circle(d: base.head_d, center: [a, c]) }
+  room_y = cut(room_y_plan, depth: out)
+  sketch room_z_plan on xy(base.head_at + out) { room = circle(d: base.head_d, center: [b, b]) }
+  room_z = cut(room_z_plan, depth: out)
+
+  // why: a squashed first layer would push the block away from the boards
+  bed_edge = chamfer(edges(block.left), 0.6 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame mouth_x = axis(seat_x, at: block.left)
+  frame mouth_y = axis(seat_y, at: block.front)
+  frame mouth_z = axis(seat_z, at: block.bottom)
+  // The heads of the screws driven from inside rest here
+  frame head_x = place(origin: [base.head_at, a, c], z: [1, 0, 0])
+  frame head_y = place(origin: [a, base.head_at, c], z: [0, 1, 0])
+  frame head_z = place(origin: [b, b, base.head_at], z: [0, 0, 1])
+  // why: printed on its side, its layers do not lie across a jerk on the bottom board, so the block is stronger
+  frame print_bed = place(block.left, at: [-15 mm, 11 mm])
+}

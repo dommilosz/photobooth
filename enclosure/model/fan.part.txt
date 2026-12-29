@@ -1,0 +1,29 @@
+partdown 3
+part "Fan 60 x 60 x 15 mm" {
+  mass 45 g
+  color "#1f2022"
+  bought
+  designation "Fan 60 x 60 x 15 mm, 12 V, hole spacing 50 mm"
+
+  let hole = 25 mm
+  sketch frame_plan on xy {
+    outline = rect(60 mm, 60 mm, corner: 4 mm)
+    bore = circle(d: 57 mm)
+    ring = outline - bore
+  }
+  body = extrude(frame_plan, 15 mm)
+  screws = hole(body.top, at: [[-hole, -hole], [hole, -hole], [hole, hole], [-hole, hole]], d: 4.3 mm)
+  // rough: rotor and arms simplified
+  sketch rotor_plan on xy {
+    hub = circle(d: 26 mm)
+    arms = rect(58 mm, 4 mm) + rect(4 mm, 58 mm)
+    all = hub + arms
+  }
+  rotor = extrude(rotor_plan, 3 mm)
+  sketch motor_plan on rotor.top { motor = circle(d: 25 mm) }
+  motor = extrude(motor_plan, 10 mm)
+  color motor "#3a3b3f"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame screw_seats = axis(screws, at: body.top)
+}

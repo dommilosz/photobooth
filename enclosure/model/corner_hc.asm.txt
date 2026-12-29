@@ -1,0 +1,11 @@
+partdown 3
+assembly "Top rear right corner block" {
+  // The insert holds the knob of the back board, two screws from inside hold the side and the top
+  use block = part("block.part")
+  use ins_x = part("insert.part")
+  use scr_y = part("screw_cap.part")
+  use scr_z = part("screw_cap.part")
+  joint ins_x_at = fixed(block.mouth_x, ins_x.mouth)
+  joint scr_y_at = fixed(block.head_y, scr_y.head_seat)
+  joint scr_z_at = fixed(block.head_z, scr_z.head_seat)
+}

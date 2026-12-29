@@ -1,0 +1,16 @@
+partdown 3
+part "M3 socket head screw" {
+  material "304 stainless"
+  color "#3a3b3d"
+  bought
+  param length = 16 mm in 8..30 mm "Screw length"
+  designation "ISO 4762 M3 x {length:mm}"
+  sketch shaft_plan on xy { shaft = circle(d: 3 mm) }
+  shaft = extrude(shaft_plan, length)
+  sketch head_plan on xy { head = circle(d: 5.5 mm) }
+  head = extrude(head_plan, 3 mm, down: true)
+  soft = chamfer(edges(head.end, head.sides), 0.3 mm)
+  sketch hex_plan on head.end { hex = ngon(6, across: 2.5 mm) }
+  hex = cut(hex_plan, depth: 1.5 mm)
+  frame head_seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

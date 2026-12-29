@@ -1,0 +1,171 @@
+{
+ "groups": {
+  "left_inserts": ["ins_left", "ins_straps", "ins_clip"],
+  "right_inserts": ["ins_right", "ins_cables", "ins_pocket"],
+  "top_inserts": ["ins_top", "ins_clips"],
+  "left_blocks": ["corner_low_a.block", "corner_mid_a.block", "corner_high_a.block", "corner_low_d.block", "corner_high_d.block"],
+  "left_block_inserts": ["corner_low_a.ins_z", "corner_low_d.ins_z", "corner_low_d.ins_x", "corner_high_d.ins_y"],
+  "left_block_screws": ["corner_low_a.scr_x", "corner_mid_a.scr_x", "corner_high_a.scr_y", "corner_low_d.scr_y", "corner_high_d.scr_x"],
+  "right_blocks": ["corner_low_b.block", "corner_mid_b.block", "corner_high_b.block", "corner_low_c.block", "corner_high_c.block"],
+  "right_block_inserts": ["corner_low_b.ins_z", "corner_low_c.ins_z", "corner_low_c.ins_y", "corner_high_c.ins_x"],
+  "right_block_screws": ["corner_low_b.scr_y", "corner_mid_b.scr_y", "corner_high_b.scr_x", "corner_low_c.scr_x", "corner_high_c.scr_y"],
+  "left_board": ["board_left", "@left_inserts", "@left_blocks", "@left_block_inserts", "@left_block_screws"],
+  "right_board": ["board_right", "@right_inserts", "@right_blocks", "@right_block_inserts", "@right_block_screws"],
+  "left_frame": ["trim_left", "ins_trim_l", "tunnel", "scr_tunnel"],
+  "left_straps": ["strap_blocks", "scr_straps", "clip_left", "scr_clip"],
+  "right_frame": ["trim_right", "ins_trim_r", "pocket", "scr_pocket", "scr_pocket_top"],
+  "right_cables": ["comb", "scr_comb", "reels", "scr_reels"],
+  "left_side": ["@left_board", "@left_frame", "@left_straps"],
+  "right_side": ["@right_board", "@right_frame", "@right_cables"],
+  "electronics": ["screen", "camera", "pi_box", "lamp_board"],
+  "front": ["board_front", "ins_old", "ins_front", "@electronics"],
+  "front_screws": ["corner_low_a.scr_y", "corner_mid_a.scr_y", "corner_high_a.scr_x", "corner_low_b.scr_x", "corner_mid_b.scr_x", "corner_high_b.scr_y"],
+  "rails": ["rail_a", "rail_b", "ins_rail_a", "ins_rail_b", "ins_cord"],
+  "bottom": ["base", "@rails", "wash_rails", "scr_rails", "cable_clamp", "scr_cord"],
+  "feet": ["feet", "scr_feet"],
+  "top": ["board_top", "@top_inserts"],
+  "top_screws": ["corner_high_a.scr_z", "corner_high_b.scr_z", "corner_high_c.scr_z", "corner_high_d.scr_z"],
+  "power": ["strip", "canon_adapter", "adapter_a", "adapter_b", "strip_straps", "canon_straps"],
+  "clips": ["clips_top", "scr_clips"],
+  "grille": ["vent", "ins_vent", "ins_fan", "wash_vent", "scr_vent", "fan", "scr_fan"],
+  "knobs": ["knobs", "scr_knobs"],
+  "paper": ["tray", "inner_lid", "photo"],
+  "box": ["@left_side", "@right_side", "@front", "@front_screws", "@bottom", "@feet", "@top", "@top_screws"]
+ },
+ "pictures": [
+  {"name": "front", "size": [1200, 1000], "photo_of": {"photo": true, "eye": [600, -1040, 600], "at": [34, 0, 190], "fov": 26}},
+  {"name": "left", "size": [1200, 1000], "photo_of": {"photo": true, "eye": [-900, -760, 520], "at": [-20, 0, 185], "fov": 26}},
+  {"name": "inside", "size": [1200, 1000], "text": 19, "photo_of": {"cables": true, "inside": "#d3b48b", "hide": ["board_back", "@grille", "@knobs"], "eye": [-330, 1150, 520], "at": [0, 0, 190], "light": [-260, 620, 1080], "fov": 25, "fill": [-250, 900, 260]}, "labels": [{"at": [60, 0, 340], "to": [0.2, 0.17], "text": "Raspberry Pi"}, {"at": [0, -5, 330], "to": [0.2, 0.25], "text": "camera"}, {"to": [0.2, 0.41], "text": "cable comb", "part": "comb", "spot": [0.2, 0.95, 0.6]}, {"at": [100, 70, 190], "to": [0.2, 0.5], "text": "cable reels"}, {"at": [90, 60, 120], "to": [0.2, 0.58], "text": "tray pocket"}, {"at": [40, 98, 80], "to": [0.12, 0.9], "text": "printer"}, {"at": [10, 98, 45], "to": [0.3, 0.95], "text": "rear rail"}, {"at": [-90, 10, 340], "to": [0.8, 0.13], "text": "lamp controller"}, {"at": [-75, 60, 300], "to": [0.8, 0.22], "text": "power strip"}, {"at": [-40, 60, 300], "to": [0.8, 0.31], "text": "Raspberry Pi\nand lamp supplies"}, {"at": [-95, 98, 79], "to": [0.8, 0.9], "text": "cord clamp"}, {"at": [-150, 30, 90], "to": [0.86, 0.6], "text": "paper tunnel"}, {"at": [60, -13, 150], "to": [0.2, 0.33], "text": "screen"}]},
+  {"name": "exploded", "size": [1200, 1040], "text": 17, "tiles": [
+   {"real": true, "lines": false, "show": ["board_front", "@electronics", "board_left", "@left_inserts", "@left_blocks", "@left_block_inserts", "@left_block_screws", "@left_frame", "@left_straps", "@power", "board_right", "@right_inserts", "@right_blocks", "@right_block_inserts", "trim_right", "ins_trim_r", "pocket", "comb", "reels", "@bottom", "@feet", "board_top", "board_back", "@grille", "@knobs", "@paper", "printer"], "from": [0.75, -1, 0.5], "pad": [0.05, 0.05, 0.05, 0.05], "moves": [{"parts": ["board_left", "@left_inserts", "@left_blocks", "@left_block_inserts", "@left_block_screws", "@left_frame", "@left_straps", "@power"], "by": [-170, 0, 0]}, {"parts": ["board_right", "@right_inserts", "@right_blocks", "@right_block_inserts", "trim_right", "ins_trim_r"], "by": [170, 0, 0]}, {"parts": ["pocket", "comb", "reels"], "by": [60, 0, 0]}, {"parts": ["board_top"], "by": [0, 0, 110]}, {"parts": ["board_front", "@electronics"], "by": [0, -230, 0]}, {"parts": ["board_back", "@grille", "@knobs"], "by": [0, 190, 0]}, {"parts": ["@bottom", "@feet"], "by": [0, 0, -100]}, {"parts": ["@paper"], "by": [280, 0, 0]}], "labels": [{"part": "board_top", "spot": [0.5, 0.5, 1], "to": [0.62, 0.05], "text": "top board"}, {"part": "board_left", "spot": [1, 0.6, 0.95], "to": [0.15, 0.115], "text": "left board with power strip\nand power supplies", "side": "top"}, {"part": "board_front", "spot": [0.35, 0, 0.03], "to": [0.2, 0.95], "text": "front board with screen", "side": "bottom"}, {"part": "board_back", "spot": [0.8, 0, 0.97], "to": [0.86, 0.18], "text": "back board\nwith fan"}, {"part": "board_right", "spot": [0.5, 1, 1], "to": [0.86, 0.33], "text": "right board"}, {"part": "reels[0]", "spot": [1, 0.7, 0.75], "to": [0.86, 0.45], "text": "cable reels"}, {"part": "tray", "spot": [0.9, 0.5, 1], "to": [0.93, 0.68], "text": "paper tray", "side": "top"}, {"part": "base", "spot": [1, 0, 0.5], "to": [0.62, 0.96], "text": "bottom board with two rails"}, {"part": "pocket", "spot": [1, 0.05, 0.12], "to": [0.5, 0.95], "text": "tray pocket", "side": "left"}, {"part": "camera", "spot": [0.2, 0, 0.85], "to": [0.02, 0.3], "text": "camera and lamp holder", "side": "top"}]}
+  ]},
+  {"name": "step-02", "size": [1200, 560], "foot": 52, "tiles": [
+   {"show": ["board_front"], "pins": ["ins_old", "ins_front"], "moves": [{"parts": ["ins_old", "ins_front"], "by": [0, 35, 0]}], "from": [0.3, 1, 0.25], "title": "Front, inside\n8 inserts"},
+   {"show": ["board_left"], "pins": ["@left_inserts"], "moves": [{"parts": ["@left_inserts"], "by": [35, 0, 0]}], "from": [1, 0.35, 0.25], "title": "Left, inside\n10 inserts"},
+   {"show": ["board_right"], "pins": ["@right_inserts"], "moves": [{"parts": ["@right_inserts"], "by": [-35, 0, 0]}], "from": [-1, 0.35, 0.25], "title": "Right, inside\n11 inserts"},
+   {"show": ["board_top"], "pins": ["@top_inserts"], "moves": [{"parts": ["@top_inserts"], "by": [0, 0, -35]}], "from": [0.35, 0.8, -1], "title": "Top, from below\n6 inserts"}
+  ]},
+  {"name": "step-03", "size": [1000, 340], "foot": 52, "tiles": [
+   {"new": ["corner_low_a.block"], "pins": ["corner_low_a.ins_z"], "moves": [{"parts": ["corner_low_a.ins_z"], "by": [0, 0, -18]}], "from": [1, 0.75, -0.6], "title": "2 bottom front blocks\none insert, in the bottom"},
+   {"new": ["corner_low_d.block"], "pins": ["corner_low_d.ins_z", "corner_low_d.ins_x"], "moves": [{"parts": ["corner_low_d.ins_z"], "by": [0, 0, -18]}, {"parts": ["corner_low_d.ins_x"], "by": [0, 18, 0]}], "from": [1, 0.75, -0.6], "title": "2 bottom rear blocks\ntwo inserts, bottom and back"},
+   {"new": ["corner_high_d.block"], "pins": ["corner_high_d.ins_y"], "moves": [{"parts": ["corner_high_d.ins_y"], "by": [0, 18, 0]}], "from": [1, 0.75, -0.6], "title": "2 top rear blocks\none insert, in the back"},
+   {"new": ["corner_mid_a.block"], "from": [1, 0.75, -0.6], "title": "4 other blocks\nno inserts"}
+  ]},
+  {"name": "step-04", "size": [1000, 720], "columns": 3, "foot": 52, "tiles": [
+   {"new": ["rail_a"], "pins": ["ins_rail_a"], "moves": [{"parts": ["ins_rail_a"], "by": [0, 0, -22]}], "from": [-0.55, 1, -0.7], "title": "Front rail\n2 inserts in the bottom"},
+   {"new": ["rail_b"], "pins": ["ins_rail_b", "ins_cord"], "moves": [{"parts": ["ins_rail_b"], "by": [0, 0, -22]}, {"parts": ["ins_cord"], "by": [-22, 0, 0]}], "from": [-0.8, 1, -0.6], "title": "Rear rail\n2 in the bottom, 2 in the side of the post"},
+   {"new": ["trim_right"], "pins": ["ins_trim_r"], "moves": [{"parts": ["ins_trim_r"], "by": [-22, 0, 0]}], "from": [-1, 0.6, 0.35], "title": "Both frames\n4 inserts in each, from inside"},
+   {"new": ["vent"], "pins": ["ins_vent"], "moves": [{"parts": ["ins_vent"], "by": [0, 18, 0]}], "from": [0.45, 1, 0.45], "title": "Grille, side of the board\n2 inserts in the ears"},
+   {"new": ["vent"], "pins": ["ins_fan"], "moves": [{"parts": ["ins_fan"], "by": [0, -18, 0]}], "from": [0.45, -1, 0.45], "title": "Grille, side of the fan\n4 inserts in the posts"},
+   {"new": ["knobs[0]"], "pins": ["scr_knobs[0]"], "moves": [{"parts": ["scr_knobs[0]"], "by": [0, 22, 0]}], "from": [0.9, 1, 0.5], "title": "4 knobs\nan M3 x 20 screw in each"}
+  ]},
+  {"name": "step-06", "size": [900, 620], "tiles": [
+   {"show": ["board_left", "@left_inserts", "@left_block_inserts"], "new": ["@left_blocks"], "pins": ["@left_block_screws"], "moves": [{"parts": ["@left_block_screws"], "by": [60, 0, 0]}], "from": [1, 0.55, 0.45], "title": "Left board, inside"},
+   {"show": ["board_right", "@right_inserts", "@right_block_inserts"], "new": ["@right_blocks"], "pins": ["@right_block_screws"], "moves": [{"parts": ["@right_block_screws"], "by": [-60, 0, 0]}], "from": [-1, 0.55, 0.45], "title": "Right board, inside"}
+  ]},
+  {"name": "step-08", "size": [900, 600], "tiles": [
+   {"show": ["@left_board", "ins_trim_l"], "new": ["trim_left", "tunnel"], "pins": ["scr_tunnel"], "moves": [{"parts": ["trim_left", "ins_trim_l"], "by": [-70, 0, 0]}, {"parts": ["tunnel"], "by": [90, 0, 0]}, {"parts": ["scr_tunnel"], "by": [150, 0, 0]}], "from": [0.75, 1, 0.5], "fit": ["trim_left", "tunnel", "scr_tunnel", "corner_low_a.block", "corner_low_d.block", "corner_mid_a.block"], "pad": [0.12, 0.02, 0.05, 0.05], "labels": [{"part": "trim_left", "spot": [0.5, 1, 0.9], "to": [0.93, 0.38], "text": "left frame,\nfrom outside", "side": "top"}, {"part": "tunnel", "spot": [1, 0.05, 0.9], "to": [0.1, 0.42], "text": "paper tunnel,\nfrom inside", "side": "top"}, {"part": "scr_tunnel[2]", "spot": [1, 0.5, 0.5], "to": [0.12, 0.92], "text": "4 x M3 x 8"}]}
+  ]},
+  {"name": "step-09", "size": [900, 620], "tiles": [
+   {"show": ["@left_board", "@left_frame"], "new": ["strap_blocks", "clip_left"], "pins": ["scr_straps", "scr_clip"], "moves": [{"parts": ["strap_blocks", "clip_left"], "by": [35, 0, 0]}, {"parts": ["scr_straps", "scr_clip"], "by": [75, 0, 0]}], "from": [1, 0.55, 0.4], "labels": [{"part": "strap_blocks[1]", "spot": [1, 1, 0.7], "to": [0.8, 0.3], "text": "4 strap blocks,\ntunnels level"}, {"part": "clip_left", "spot": [0.5, 0, 0.5], "to": [0.22, 0.72], "text": "cable clip"}]}
+  ]},
+  {"name": "step-10", "size": [900, 600], "tiles": [
+   {"show": ["@right_board", "ins_trim_r"], "new": ["trim_right", "pocket"], "pins": ["scr_pocket", "scr_pocket_top"], "moves": [{"parts": ["trim_right", "ins_trim_r"], "by": [70, 0, 0]}, {"parts": ["pocket"], "by": [-90, 0, 0]}, {"parts": ["scr_pocket", "scr_pocket_top"], "by": [-170, 0, 0]}], "from": [-0.75, 1, 0.5], "fit": ["trim_right", "pocket", "scr_pocket", "corner_low_b.block", "corner_low_c.block", "corner_mid_b.block"], "pad": [0.05, 0.02, 0.12, 0.05], "labels": [{"part": "trim_right", "spot": [0.5, 1, 0.9], "to": [0.07, 0.38], "text": "right frame,\nfrom outside", "side": "top"}, {"part": "pocket", "spot": [0.3, 0.6, 1], "to": [0.85, 0.42], "text": "tray pocket,\nfrom inside", "side": "top"}, {"part": "scr_pocket[0]", "spot": [0, 0.5, 0.5], "to": [0.86, 0.92], "text": "6 x M3 x 8"}]}
+  ]},
+  {"name": "step-11", "size": [900, 620], "tiles": [
+   {"show": ["@right_board", "@right_frame"], "new": ["comb", "reels"], "pins": ["scr_comb", "scr_reels"], "moves": [{"parts": ["comb", "reels"], "by": [-45, 0, 0]}, {"parts": ["scr_comb", "scr_reels"], "by": [-95, 0, 0]}], "from": [-1, 0.6, 0.35], "labels": [{"part": "comb", "spot": [1, 0.03, 0.6], "to": [0.8, 0.3], "text": "comb,\n2 x M3 x 8"}, {"part": "reels[0]", "spot": [0, 0.1, 0.3], "to": [0.8, 0.66], "text": "2 reels,\n1 x M3 x 16 each"}]}
+  ]},
+  {"name": "step-12", "size": [900, 560], "tiles": [
+   {"show": ["base", "ins_rail_a", "ins_rail_b", "ins_cord"], "new": ["rail_a", "rail_b"], "pins": ["wash_rails", "scr_rails"], "moves": [{"parts": ["rail_a", "rail_b", "ins_rail_a", "ins_rail_b", "ins_cord"], "by": [0, 0, 45]}, {"parts": ["wash_rails"], "by": [0, 0, -25]}, {"parts": ["scr_rails"], "by": [0, 0, -45]}], "from": [-0.7, -1, 0.42], "pad": [0.08, 0.1, 0.08, 0.04], "labels": [{"part": "rail_a", "spot": [1, 0, 0.5], "to": [0.88, 0.3], "text": "front rail"}, {"part": "rail_b", "spot": [0.05, 0, 0.9], "to": [0.16, 0.2], "text": "rear rail,\ntaller post"}, {"part": "scr_rails[0]", "spot": [0.5, 0.5, 0], "to": [0.16, 0.93], "text": "4 x M3 x 16\nwith washers"}], "lines": "pins"}
+  ]},
+  {"name": "step-13", "size": [900, 560], "tiles": [
+   {"show": ["@bottom", "cable: 230 V from the wall to the power strip"], "new": ["cable_clamp"], "pins": ["scr_cord"], "moves": [{"parts": ["cable_clamp"], "by": [-22, 0, 0]}, {"parts": ["scr_cord"], "by": [-55, 0, 0]}], "from": [-1, 0.75, 0.35], "fit": ["rail_b", "scr_cord", "cable_clamp"], "pad": [0.3, 0.08, 0.3, 0.08], "labels": [{"at": [-92, 80, 112], "to": [0.24, 0.14], "text": "20 cm to the\npower strip"}, {"at": [-86, 112, 18], "to": [0.2, 0.9], "text": "to the wall socket"}, {"part": "cable_clamp", "spot": [0, 0.5, 1], "to": [0.74, 0.3], "text": "clamp on two\nM3 x 20 screws"}]}
+  ]},
+  {"name": "step-14", "size": [900, 760], "tiles": [
+   {"show": ["board_front", "ins_old", "ins_front", "@left_side", "@right_side"], "new": ["@electronics"], "pins": ["@front_screws"], "moves": [{"parts": ["@left_side", "@right_side"], "by": [0, 110, 0]}, {"parts": ["@front_screws"], "by": [0, 165, 0]}], "up": [0, 1, 0], "from": [0.35, 0.75, 1], "pad": [0.04, 0.04, 0.04, 0.06], "labels": [{"part": "board_front", "spot": [0.3, 0.5, 1], "to": [0.12, 0.93], "text": "front board,\non two books"}]}
+  ]},
+  {"name": "step-15", "size": [900, 760], "tiles": [
+   {"show": ["@front", "@front_screws", "@left_side", "@right_side", "@bottom"], "new": ["base", "feet"], "pins": ["scr_feet"], "moves": [{"parts": ["@bottom"], "by": [0, 0, -120]}, {"parts": ["feet"], "by": [0, 0, -165]}, {"parts": ["scr_feet"], "by": [0, 0, -200]}], "up": [0, 1, 0], "from": [-0.75, 0.8, -1], "pad": [0.04, 0.04, 0.04, 0.04], "lines": "pins", "labels": [{"part": "base", "spot": [0.9, 0.98, 0], "to": [0.08, 0.2], "text": "bottom board\nwith the rails", "side": "top"}, {"part": "scr_feet[0]", "spot": [0.5, 0.5, 0], "to": [0.1, 0.93], "text": "4 x M3 x 20,\nthrough the feet"}]}
+  ]},
+  {"name": "step-16", "size": [900, 700], "tiles": [
+   {"show": ["@front", "@front_screws", "@left_side", "@right_side", "@bottom", "@feet", "@top_inserts"], "new": ["board_top"], "pins": ["@top_screws"], "moves": [{"parts": ["board_top", "@top_inserts"], "by": [0, 0, 60]}, {"parts": ["@top_screws"], "by": [0, 0, -45]}], "from": [0.3, 1, -0.28], "pad": [0.04, 0.04, 0.04, 0.04], "lines": "pins", "labels": [{"part": "corner_high_d.scr_z", "spot": [0.5, 0.5, 0], "to": [0.86, 0.3], "text": "4 x M3 x 16,\nfrom inside"}]}
+  ]},
+  {"name": "step-17", "size": [900, 760], "tiles": [
+   {"show": ["@front", "@front_screws", "@left_side", "@bottom", "@feet", "@top", "@top_screws", "cable: 230 V from the wall to the power strip"], "ghost": ["board_right"], "new": ["strip", "canon_adapter", "adapter_a", "adapter_b"], "pins": ["strip_straps", "canon_straps"], "from": [0.8, 1, 0.3], "pad": [0.2, 0.03, 0.03, 0.03], "labels": [{"part": "strip", "spot": [1, 0.5, 0.98], "to": [0.2, 0.17], "text": "power strip"}, {"part": "adapter_b", "spot": [1, 0.5, 0.6], "to": [0.2, 0.27], "text": "Raspberry Pi supply"}, {"part": "canon_adapter", "spot": [1, 0.4, 0.6], "to": [0.2, 0.38], "text": "printer supply"}, {"part": "strip_straps[0]", "spot": [1, 1, 0.5], "to": [0.2, 0.5], "text": "straps"}, {"part": "adapter_a", "spot": [1, 0.5, 0.5], "to": [0.2, 0.6], "text": "lamp supply"}]}
+  ]},
+  {"name": "step-18", "size": [1200, 780], "tiles": [
+   {"real": true, "show": ["@front", "@left_side", "@bottom", "@feet", "@power", "@clips", "cable: *"], "ghost": ["board_right", "board_top"], "from": [0.75, 1, 0.3], "title": "Power on the left side", "hide": ["cable: HDMI to the screen", "cable: screen USB", "cable: camera USB", "cable: printer USB"], "pad": [0.04, 0.03, 0.04, 0.03]},
+   {"real": true, "show": ["@front", "@right_side", "@bottom", "@feet", "@clips", "cable: *"], "ghost": ["board_left", "board_top"], "from": [-0.75, 1, 0.3], "title": "HDMI and USB on the right side", "hide": ["cable: 230 V from the wall to the power strip", "cable: 230 V to the printer power supply", "cable: 5 V to the Raspberry Pi", "cable: lamp power", "cable: 24 V to the printer"], "pad": [0.04, 0.03, 0.04, 0.03]}
+  ]},
+  {"name": "step-19", "size": [900, 760], "tiles": [
+   {"show": ["@front", "@right_side", "@bottom", "@feet", "@left_side", "@power"], "ghost": ["@top"], "new": ["printer"], "moves": [{"parts": ["printer"], "by": [0, 210, 0]}], "from": [-0.35, 1, 0.55], "pad": [0.08, 0.03, 0.08, 0.04], "labels": [{"at": [100, 285, 60], "to": [0.05, 0.72], "text": "front cover open", "side": "top"}], "lines": "pins"}
+  ]},
+  {"name": "step-20", "size": [900, 620], "tiles": [
+   {"show": ["ins_vent", "ins_fan"], "new": ["vent", "fan"], "pins": ["wash_vent", "scr_vent", "scr_fan"], "moves": [{"parts": ["scr_vent"], "by": [0, 60, 0]}, {"parts": ["wash_vent"], "by": [0, 40, 0]}, {"parts": ["vent", "ins_vent", "ins_fan"], "by": [0, -50, 0]}, {"parts": ["fan"], "by": [0, -100, 0]}, {"parts": ["scr_fan"], "by": [0, -150, 0]}], "from": [1, -0.75, 0.35], "fit": ["vent", "fan", "scr_fan", "scr_vent"], "pad": [0.08, 0.16, 0.1, 0.1], "labels": [{"part": "vent", "spot": [0.5, 0, 1], "to": [0.45, 0.1], "text": "grille", "side": "top"}, {"part": "fan", "spot": [0.5, 0.3, 1], "to": [0.22, 0.12], "text": "fan, arrow towards the board", "side": "top"}, {"part": "scr_vent[1]", "spot": [0.5, 1, 0.5], "to": [0.86, 0.2], "text": "2 x M3 x 16\nwith washers", "side": "top"}, {"to": [0.12, 0.95], "text": "4 x M3 x 20", "part": "scr_fan[0]", "spot": [0.5, 0, 0.5]}], "ghost": ["board_back"]}
+  ]},
+  {"name": "step-21", "size": [900, 760], "tiles": [
+   {"show": ["@front", "@right_side", "@bottom", "@feet", "@left_side", "@top", "@power", "printer", "cable: 230 V from the wall to the power strip", "@grille"], "new": ["board_back", "knobs"], "pins": ["scr_knobs"], "moves": [{"parts": ["board_back", "@grille"], "by": [0, 140, 0]}, {"parts": ["knobs", "scr_knobs"], "by": [0, 190, 0]}], "from": [-0.6, 1, 0.35], "pad": [0.16, 0.03, 0.1, 0.05], "labels": [{"at": [48, 249, 127], "to": [0.14, 0.75], "text": "finger hole\nfor the switch\nof the printer"}, {"at": [-86, 258, 38], "to": [0.8, 0.95], "text": "cord notch"}], "lines": "pins"}
+  ]},
+  {"name": "step-22", "size": [900, 480], "tiles": [
+   {"show": ["tray"], "new": ["inner_lid"], "pins": ["photo"], "moves": [{"parts": ["photo"], "by": [-40, 0, 45]}, {"parts": ["inner_lid"], "by": [0, 0, 95]}], "from": [-0.75, -1, 0.75], "pad": [0.2, 0.06, 0.2, 0.06], "lines": false, "labels": [{"part": "inner_lid", "spot": [0.6, 0.2, 1], "to": [0.82, 0.14], "text": "inner cover,\nclicks shut"}, {"part": "photo", "spot": [0.2, 0.4, 1], "to": [0.17, 0.34], "text": "up to 18 sheets,\nglossy side up"}, {"part": "tray", "spot": [0.95, 0, 0.6], "to": [0.82, 0.82], "text": "outer cover\nstays open"}]}
+  ]},
+  {"name": "step-23", "size": [900, 700], "tiles": [
+   {"show": ["@box", "board_back"], "new": ["tray", "inner_lid", "photo"], "moves": [{"parts": ["@paper"], "by": [150, 0, 0]}], "from": [0.85, -1, 0.45], "pad": [0.04, 0.03, 0.04, 0.04], "lines": "pins", "labels": [{"part": "tray", "spot": [1, 0.2, 0.3], "to": [0.86, 0.95], "text": "keep 25 cm free on this side", "side": "bottom"}]}
+  ]},
+  {"name": "step-24", "size": [900, 520], "tiles": [
+   {"show": ["base", "@feet", "wash_rails", "scr_rails"], "ropes": [{"thick": 5, "colour": "#1b6ec2", "route": [[-34, 62, -70], [-22, 51, -20], [-20, 50, 8], [-20, 50, 20], [-14, 50, 25], [0, 50, 26], [14, 50, 25], [20, 50, 20], [20, 50, 8], [22, 51, -20], [34, 62, -70]]}], "from": [0.4, 1, -0.75], "pad": [0.05, 0.05, 0.05, 0.05], "labels": [{"at": [-33, 61, -62], "to": [0.76, 0.9], "text": "to a table leg or crossbar"}, {"part": "feet[2]", "spot": [0.5, 0.5, 0], "to": [0.13, 0.06], "text": "4 rubber feet"}]}
+  ]},
+  {"name": "printed-parts", "size": [1200, 900], "columns": 6, "foot": 50, "tiles": [
+   {"new": ["trim_right"], "from": [1, -0.5, 0.4], "title": "01 right frame\n1 piece"},
+   {"new": ["jig"], "from": [-0.6, -1, 0.7], "title": "02 corner drill jig\n1 piece"},
+   {"new": ["guide"], "from": [-0.6, -1, 0.9], "title": "03 drill guide\n1 piece"},
+   {"new": ["stop"], "from": [-0.6, -1, 0.7], "title": "04 depth stop\n1 piece"},
+   {"new": ["corner_low_a.block"], "from": [1, 0.75, 0.6], "title": "05 corner block\n10 pieces"},
+   {"new": ["rail_a"], "from": [-0.55, 1, 0.5], "title": "06 front rail\n1 piece"},
+   {"new": ["rail_b"], "from": [-0.55, -1, 0.5], "title": "07 rear rail\n1 piece"},
+   {"new": ["pocket"], "from": [-1, -0.7, 0.6], "title": "08 tray pocket\n1 piece"},
+   {"new": ["strap_blocks[0]"], "from": [1, -0.7, 0.5], "title": "09 strap block\n4 pieces"},
+   {"new": ["clip_left"], "from": [1, -0.5, 0.7], "title": "10 cable clip\n3 pieces"},
+   {"new": ["comb"], "from": [-1, -0.6, 0.7], "title": "11 cable comb\n1 piece"},
+   {"new": ["reels[0]"], "from": [-1, -0.8, 0.45], "title": "12 cable reel\n2 pieces"},
+   {"new": ["cable_clamp"], "from": [-1, 0.7, 0.5], "title": "13 cord clamp\n1 piece"},
+   {"new": ["tunnel"], "from": [1, -0.8, 0.5], "title": "14 paper tunnel\n1 piece"},
+   {"new": ["trim_left"], "from": [-1, -0.5, 0.4], "title": "15 left frame\n1 piece"},
+   {"new": ["vent"], "from": [0.5, -1, 0.4], "title": "16 fan grille\n1 piece"},
+   {"new": ["knobs[0]"], "from": [0.7, 1, 0.5], "title": "17 knob\n4 pieces"}
+  ]},
+  {"name": "fusion-parts", "size": [1200, 800], "columns": 3, "foot": 54, "tiles": [
+   {"show": ["fusion: screen-bezel"], "from": [0.5, 1, 0.55], "pad": [0.1, 0.12, 0.1, 0.06], "title": "screen bezel, from behind\n206 × 141 × 8 mm"},
+   {"show": ["fusion: screen-back-plate"], "from": [0.5, 1, 0.55], "pad": [0.1, 0.12, 0.1, 0.06], "title": "screen back plate, from behind\n210 × 151 × 18 mm"},
+   {"show": ["fusion: camera-and-lamp-holder"], "from": [0.55, 1, 0.6], "pad": [0.16, 0.1, 0.16, 0.06], "title": "camera and lamp holder, from behind\nØ100 × 36 mm"},
+   {"show": ["fusion: lamp-plate"], "from": [0.45, 1, 0.5], "pad": [0.16, 0.12, 0.16, 0.06], "title": "lamp plate, from behind\nØ93 × 3.5 mm"},
+   {"show": ["fusion: lamp-controller-holder"], "from": [0.5, 1, 0.55], "pad": [0.16, 0.1, 0.16, 0.06], "title": "lamp controller holder, from behind\n78 × 75 × 10 mm"},
+   {"show": ["fusion: raspberry-pi-mount"], "from": [-0.8, 1, -0.45], "pad": [0.16, 0.1, 0.16, 0.06], "title": "Raspberry Pi mount, from behind and below\n50 × 87 × 68 mm"}
+  ]},
+  {"name": "front-assembly", "size": [1240, 860], "text": 15, "columns": 2, "foot": 34, "tiles": [
+   {"lines": false, "show": ["board_front"], "new": ["fusion: screen-bezel", "fusion: camera-and-lamp-holder", "fusion: lamp-plate"],
+    "from": [-1, -1.15, 0.5], "pad": [0.06, 0.09, 0.1, 0.06], "title": "Outside, seen from the front",
+    "boxes": [{"size": [165, 6, 124], "at": [0, -196, 123], "colour": "#5b7486"}],
+    "moves": [{"parts": ["fusion: screen-bezel"], "by": [0, -165, 0]}, {"parts": ["fusion: camera-and-lamp-holder"], "by": [0, -165, 0]}, {"parts": ["fusion: lamp-plate"], "by": [0, -88, 0]}],
+    "labels": [
+     {"part": "fusion: camera-and-lamp-holder", "spot": [0.75, 0, 0.75], "to": [0.8, 0.17], "text": "camera and\nlamp holder", "side": "top"},
+     {"part": "fusion: lamp-plate", "spot": [0.55, 0, 0.99], "to": [0.4, 0.055], "text": "lamp plate"},
+     {"part": "board_front", "spot": [0.12, 0, 0.7], "to": [0.03, 0.045], "text": "front board", "side": "top"},
+     {"part": "fusion: screen-bezel", "spot": [0.5, 0, 0.03], "to": [0.75, 0.965], "text": "screen bezel"},
+     {"at": [82, -199, 175], "to": [0.97, 0.5], "text": "7-inch screen", "side": "top"}
+    ]},
+   {"lines": false, "show": ["board_front"], "new": ["fusion: screen-back-plate", "fusion: lamp-controller-holder", "fusion: raspberry-pi-mount"],
+    "from": [-0.9, 1.2, 0.5], "pad": [0.06, 0.06, 0.06, 0.06], "title": "Inside, seen from behind",
+    "boxes": [{"size": [42.5, 1.6, 60], "at": [-76.1, 47, 210], "colour": "#3f9468"}, {"size": [21, 4, 51], "at": [-82, 50, 212], "colour": "#2f7a55"},
+     {"size": [1.4, 56, 85], "at": [83.8, 40, 190], "colour": "#3f9468"}, {"size": [16, 15, 18], "at": [75, 58, 157], "colour": "#c9ced3"}, {"size": [16, 15, 18], "at": [75, 40, 157], "colour": "#c9ced3"}, {"size": [14, 16, 21], "at": [76, 22, 158], "colour": "#c9ced3"}],
+    "moves": [{"parts": ["fusion: screen-back-plate"], "by": [0, 105, 0]}, {"parts": ["fusion: lamp-controller-holder"], "by": [0, 142, 0]}, {"parts": ["fusion: raspberry-pi-mount"], "by": [0, 106, 0]}],
+    "labels": [
+     {"part": "fusion: raspberry-pi-mount", "spot": [0.6, 0.6, 1], "to": [0.12, 0.14], "text": "Raspberry Pi mount", "side": "top"},
+     {"at": [83, 66, 170], "to": [0.04, 0.76], "text": "Raspberry Pi,\nslides in\nfrom below", "side": "bottom"},
+     {"part": "fusion: lamp-controller-holder", "spot": [0.3, 1, 1], "to": [0.62, 0.17], "text": "lamp controller\nholder", "side": "top"},
+     {"at": [-92, 48, 188], "to": [0.8, 0.945], "text": "lamp controller board,\nslides in from below", "side": "bottom"},
+     {"part": "fusion: screen-back-plate", "spot": [0.6, 1, 0.06], "to": [0.3, 0.945], "text": "screen back plate", "side": "bottom"}
+    ]}
+  ]}
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "title": "Jerk on the rope",
+ "format": "5.160",
+ "target": 3,
+ "maxDeflection": "1 mm",
+ "body": "corner_low_d.block",
+ "inputs": [
+  "base.leg",
+  "base.block_h",
+  "base.insert_l",
+  "base.head_at",
+  "base.head_d"
+ ],
+ "partMaterial": "PLA",
+ "madeFor": {
+  "loads": "source=dg2076i2166136261;axis=z;parts=01pwn,2,0 2hyzw,4,0 2rc3q,4,0 3aq3n,62,3 3h0sm,1,0 40t0x,1,0 4iv5w,6,0 7grjv,1,0 7w25x,1,0 ak0ct,1,0 b51sg,1,1 c2566,1,1 cie9w,4,0 dlee9,9,0 ewowf,1,0 eyqus,1,0 f4y4n,1,0 h3m7y,1,0 h77d8,1,0 js75e,1,0 kmbkm,1,1 kroi0,1,0 lyg9w,1,0 mvwzr,1,0 my38c,1,0 njw7t,1,0 ojxsz,1,1 oq8ty,1,1 p1bpw,4,0 quneb,1,0 syq3g,1,0 t2uxe,1,0 u0zxw,1,0 u266d,1,0 uj4gc,1,0 vyosl,1,0 wfnms,2,0 wi3sj,64,3 yuj32,1,0 z1rmq,3,0;3aq3n:contact=0,30,0,6.252,15.25,7,11.748,20.743 0,30,0,6.258,15.25,11.75,14.5,20.742 0,22,0,8.252,8.252,6,13.748,13.748;b51sg:contact=0,30,0,30 0,30,0,0 0,22,0,22;c2566:contact=0,30,3,30 0,30,0,0 0,22,18,22;kmbkm:contact=0,30,0,0 0,30,0,30 0,22,0,22;ojxsz:contact=0,30,0,30 0,30,0,30 0,22,0,0;oq8ty:contact=0,30,2.5,30 0,30,0,10 0,22,22,22;wi3sj:contact=0,30,0,7.003,16,5.7,11,19.997 0,30,0,7.001,16,0,10.999,19.997 0,22,0,9.001,9.001,5.7,12.999,12.999;wi3sj:material=360 brass;3aq3n:material=304 stainless;kmbkm:material=MDF;b51sg:material=MDF;base.leg @ base.leg:mm1:30 @ base.leg=30;base.block_h @ base.block_h:mm1:22 @ base.block_h=22;base.insert_l @ base.insert_l:mm1:6.2 @ base.insert_l=6.2;base.head_at @ base.head_at:mm1:11.5 @ base.head_at=11.5;base.head_d @ base.head_d:mm1:6.5 @ base.head_d=6.5;ojxsz:layout=57200,0,100,121,-4.5,30,30,22;wi3sj:layout=1460,196.9,97.2,115.7,174.4,30,30,22;3aq3n:layout=5900,195.6,93,115.6,169.2,30,30,22;#=145fb8h",
+  "touches": "0=1;0:wi3sj=1;0:3aq3n=1;1=1;1:3aq3n=1;2=1;2:kmbkm=1;3=1;3:b51sg=1;4=1;4:wi3sj=1;4:3aq3n=1",
+  "strength": "formed=",
+  "answer": "source=dg2076i2166136261;axis=z;solid=3717579880;strength=2661520062;up=[0,0,1];asked=4230198908;seconds=19"
+ },
+ "partBox": [
+  [0,0,0],
+  [30,30,22]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": "60 s",
+ "temperature": "45 °C",
+ "clamps": [
+  {
+   "name": "Rear insert",
+   "faces": [
+    "seat_x hole [-1,0,0] from [0.6,16,9] to [6.2,20,13] 0t7z-m3x4-314-nx3c-@cbr0"
+   ]
+  },
+  {
+   "name": "Screw head in the side",
+   "faces": [
+    "room_y flat [0,1,0] from [14.75,11.5,7.75] to [21.25,11.5,14.25] 0t7z-lpm3-57-@e6m0"
+   ]
+  },
+  {
+   "name": "Back board",
+   "faces": [
+    "block flat [-1,0,0] from [0,2.1,0.6] to [0,29.4,21.4] 0t7z-lpm3-96-@dwp9"
+   ],
+   "rests": true
+  },
+  {
+   "name": "Left board",
+   "faces": [
+    "block flat [0,-1,0] from [1.5,0,0] to [30,0,22] 0t7z-lpm3-98-@u009"
+   ],
+   "rests": true
+  }
+ ],
+ "forces": [
+  {
+   "name": "Bottom screw",
+   "faces": [
+    "seat_z hole [0,0,-1] from [7,7,0] to [11,11,6.2] 0t7z-m3x4-314-v15x-@nirq"
+   ],
+   "force": [0,0,"-150 N"]
+  }
+ ]
+}

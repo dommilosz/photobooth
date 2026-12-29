@@ -1,0 +1,46 @@
+partdown 3
+part "Window frame, right" {
+  material "PLA"
+  color "#2b2c2f"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  // why: thickness and corner radius match the screen bezel, so that all the black frames go together
+  param t = 4 mm in 3..5 mm "Frame thickness"
+  let w = 194 mm
+  let h = 67 mm
+  let u = base.win_y
+
+  // Flat frame on the outside of the board, with its opening shifted towards the back of the box
+  sketch plan on xy {
+    sheet = rect(w, h, corner: 15 mm)
+    opening = rect(base.open_w, base.open_h, center: [u, 0], corner: 3 mm)
+    outline = sheet - opening
+  }
+  plate = extrude(plan, t)
+  // The sleeve goes into the cut window and covers the raw edge of the MDF
+  // why: it is 0.5 mm shorter than the board is thick, so the screws clamp the board and not just the sleeve
+  sketch sleeve_plan on xy {
+    outer = rect(base.open_w + 20 mm, base.open_h + 5 mm, center: [u, 0], corner: 4 mm)
+    hollow = rect(base.open_w, base.open_h, center: [u, 0], corner: 3 mm)
+    ring = outer - hollow
+  }
+  sleeve = extrude(sleeve_plan, base.mdf - 0.5 mm, down: true)
+
+  // Four M3 inserts from inside the box; no screw shows on the outside
+  let a = base.clip_y
+  let b = base.clip_z
+  seats = hole(sleeve.bottom, at: [[u - a, -b], [u + a, -b], [u + a, b], [u - a, b]], d: 3.2 mm, depth: base.mdf + 1 mm, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+
+  // Label for the guests above the opening
+  sketch label_plan on plate.top { words = text("P H O T O S", height: 5.5 mm, font: bold, at: [u, 26 mm], align: center) }
+  label = cut(label_plan, depth: 0.6 mm)
+  soft_opening = chamfer(edges(plate.end, plate.side(opening)), 1.8 mm)
+  soft_outside = chamfer(edges(plate.end, plate.side(sheet)), 1 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame mouths = axis(seats, at: sleeve.bottom)
+  // why: smooth face on the print bed, so the sleeve grows upwards without supports
+  frame print_bed = place(plate.top, at: [0, 0])
+}

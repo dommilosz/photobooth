@@ -1,0 +1,11 @@
+partdown 3
+assembly "Bottom front corner block" {
+  // The insert at the bottom holds the bottom board, two screws from inside hold the front and the side
+  use block = part("block.part")
+  use ins_z = part("insert.part")
+  use scr_x = part("screw_cap.part")
+  use scr_y = part("screw_cap.part")
+  joint ins_z_at = fixed(block.mouth_z, ins_z.mouth)
+  joint scr_x_at = fixed(block.head_x, scr_x.head_seat)
+  joint scr_y_at = fixed(block.head_y, scr_y.head_seat)
+}

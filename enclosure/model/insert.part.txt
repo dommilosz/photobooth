@@ -1,0 +1,14 @@
+partdown 3
+part "M3 x 5.7 insert" {
+  material "360 brass"
+  color "#c9a54a"
+  bought
+  designation "Heat-set insert M3 x 5.7, hole 4.0 mm"
+  sketch plan on xy {
+    disc = circle(d: 4 mm)
+    bore = circle(d: 3.05 mm)
+    ring = disc - bore
+  }
+  body = extrude(plan, 5.7 mm)
+  frame mouth = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

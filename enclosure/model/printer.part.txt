@@ -1,0 +1,79 @@
+partdown 3
+part "Canon SELPHY CP1500" {
+  mass 850 g
+  color "#3b3d40"
+  bought
+  designation ""
+
+  use base = part("base.part")
+  let w = base.printer_w
+  let d = base.printer_d
+  let h = base.printer_h
+  let y = base.printer_y
+  let z = base.printer_z
+  let front = base.printer_front
+  let back = base.printer_back
+  let mid_x = (front + back) / 2
+  // Left edge of the printer seen from its front; the sockets are measured from it
+  let y0 = y - w / 2
+
+  // Top plate 182.2 x 133 mm, from Canon's data
+  sketch top_plan on xy(z + h - 5 mm) { outline = rect(d, w, center: [mid_x, y], corner: 14 mm) }
+  top = extrude(top_plan, 5 mm)
+  top_edge = chamfer(edges(top.end, top.sides), 1 mm)
+  // Body under the plate, slightly narrower
+  sketch body_plan on xy(z + 1.2 mm) { outline = rect(d - 4 mm, w - 4 mm, center: [mid_x - 1 mm, y], corner: 13 mm) }
+  body = extrude(body_plan, h - 5.2 mm)
+  // The side covers stick out about 1 mm beyond the top plate
+  sketch side_plan on xy(z + 3 mm) { outline = rect(104 mm, w + 2.2 mm, center: [mid_x - 6 mm, y], corner: 2 mm) }
+  sides = extrude(side_plan, 40 mm)
+  // Four rubber feet
+  sketch pads_plan on xy(z) { pads = repeat(rect(7.5 mm, 7.5 mm), at: [[front - 26.5 mm, y - 84.6 mm], [front - 26.5 mm, y + 84.6 mm], [back + 24 mm, y - 84.6 mm], [back + 24 mm, y + 84.6 mm]]) }
+  pads = extrude(pads_plan, 2 mm)
+  color pads "#8b8f94"
+
+  // Front cover folded down flat; the tray does not go in without that
+  // rough: shape of the cover simplified, length 48 mm and width 180 mm measured on a photo
+  sketch door_plan on yz(front - 5 mm) {
+    sheet = rect(180 mm, 18 mm, center: [y, z + 9.2 mm], corner: [6 mm, 6 mm, 0, 0])
+    room = rect(174 mm, 20 mm, center: [y, z + 13.4 mm], corner: [4 mm, 4 mm, 0, 0])
+    outline = sheet - room
+  }
+  door = extrude(door_plan, 53.5 mm)
+
+  // Tray opening, card slot and the socket for the latch of the cover
+  sketch bay_plan on yz(front) {
+    bay = rect(122 mm, 29 mm, center: [base.win_y, z + 17 mm], corner: 2 mm)
+    card = rect(29 mm, 5.5 mm, center: [y0 + 35.5 mm, z + 44.7 mm], corner: 1 mm)
+    latch = rect(18 mm, 4 mm, center: [y0 + 92 mm, z + 48.6 mm], corner: 1.5 mm)
+  }
+  bay = cut(bay_plan, depth: 24 mm)
+  // rough: the paper runs through the whole printer and leaves by a slot just above its underside
+  sketch path_plan on yz(back) { path_slot = rect(108 mm, 3 mm, center: [base.win_y, z + 5.5 mm]) }
+  paper_path = cut(path_plan)
+
+  // At the back, the 24 V DC power socket and a vent
+  sketch jack_plan on yz(back) { jack = circle(d: 12 mm, center: [y0 + 17 mm, z + 33 mm]) }
+  jack = cut(jack_plan, depth: 9 mm, both: true)
+  sketch vents_plan on yz(back) { vents = repeat(circle(d: 2.6 mm), at: grid(center: [y0 + 122 mm, z + 28 mm], count: [12, 6], step: [5 mm, 5 mm])) }
+  vents = cut(vents_plan, depth: 9 mm, both: true)
+  // rough: the USB-C socket is on the side, 28 mm from the front; height estimated
+  sketch usb_plan on xz(-(y0 - 2 mm)) { usb = slot(from: [front - 34 mm, z + 14 mm], to: [front - 28 mm, z + 14 mm], width: 4 mm) }
+  usb = cut(usb_plan, depth: 6 mm)
+
+  // Panel with the display and the buttons on top
+  sketch panel_plan on xy(z + h) { panel = rect(107 mm, 74 mm, center: [front - 67 mm, y0 + 133 mm], corner: 5 mm) }
+  panel = cut(panel_plan, depth: 0.6 mm)
+  color panel.floor "#17191c"
+  sketch keys_plan on xy(z + h) {
+    power = circle(d: 9 mm, center: [front - 18.7 mm, y0 + 165 mm])
+    ok = rect(9 mm, 13 mm, center: [front - 24 mm, y0 + 134 mm], corner: 2 mm)
+    menu = circle(d: 9 mm, center: [front - 30.9 mm, y0 + 105.6 mm])
+  }
+  keys = cut(keys_plan, depth: 1 mm)
+  color keys.floor "#c9ccd0"
+
+  frame tray_seat = place(origin: [front - 20 mm, base.win_y, z + 3.6 mm], z: [1, 0, 0], x: [0, 1, 0])
+  frame paper_seat = place(origin: [back, base.win_y, z + 5.5 mm], z: [-1, 0, 0], x: [0, 1, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

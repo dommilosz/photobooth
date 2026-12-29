@@ -1,0 +1,33 @@
+partdown 3
+part "Cable reel" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  // why: a diameter of 60 mm does not kink a 7 mm thick HDMI cable
+  param core_d = 60 mm in 50..70 mm "Winding diameter"
+  param rim_d = 90 mm in 80..90 mm "Flange diameter"
+  let high = 25 mm
+  let r = core_d / 2
+  let lip = 8 mm
+
+  // Flange on the board side
+  sketch base_plan on xy { disc = circle(d: rim_d) }
+  plate = extrude(base_plan, 2.5 mm)
+  // Drum with a turned-out rim that holds the turns
+  // why: the rim slopes at 45 degrees, so it prints without supports
+  sketch drum_plan on xz { half = polygon([[r - 3 mm, 1 mm], [r, 1 mm], [r, high - 1.5 mm - lip], [r + lip, high - 1.5 mm], [r + lip, high], [r - 3 mm, high]]) }
+  drum = revolve(drum_plan, axis: y)
+  // Post for one M3 x 16 screw: wind the cable by turning the reel, then tighten the screw
+  sketch post_plan on xy { post = circle(d: 14 mm) }
+  post = extrude(post_plan, base.head_at)
+  screw = hole(plate.bottom, at: [0, 0], d: base.screw_d)
+  // Four notches in the rim where the cable leaves the reel
+  sketch gaps_plan on drum.top { gaps = spin(rect(20 mm, 9 mm, center: [r + 10.2 mm, 0], corner: 2 mm), count: 4) }
+  gaps = cut(gaps_plan, depth: lip + 1.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame head = place(origin: [0, 0, base.head_at], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

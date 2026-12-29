@@ -1,0 +1,22 @@
+partdown 3
+part "Drill guide for holes away from the corners" {
+  material "PLA"
+  color "#2f7f86"
+  made by print(walls: 4, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use jig = part("jig.part")
+  let size = 40 mm
+  let c = size / 2
+  // A flat block as thick as the jig, so the depth stop keeps the same setting
+  sketch plan on xy {
+    sheet = rect(size, size, corner: 4 mm)
+    notch = polygon([[c + 1 mm, -4 mm], [c + 1 mm, 4 mm], [c - 4 mm, 0]])
+    outline = sheet - spin(notch, count: 4)
+  }
+  body = extrude(plan, jig.t)
+  bore = hole(body.top, at: [0, 0], d: jig.guide_d)
+  // The notches line up with crossed pencil lines
+  frame seat = place(body.bottom, at: [0, 0])
+  frame print_bed = place(body.bottom, at: [0, 0])
+}

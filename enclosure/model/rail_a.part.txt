@@ -1,0 +1,43 @@
+partdown 3
+part "Printer rail, front" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  // The rail supports the two rubber feet of the printer on the screen side
+  let side = -(base.printer_w / 2 + 1.9 mm) + base.printer_y
+  let outer = side - 3 mm
+  let inner = -62 mm
+  let z0 = base.low
+  let z1 = base.printer_z
+  let x0 = base.printer_back - 15 mm
+  let x1 = base.printer_front - 8 mm
+  let stop_x = base.printer_back - 0.5 mm
+  // why: the power socket is 26 mm above the underside of the printer, so the stop ends lower
+  let stop_h = 21 mm
+
+  // Side profile: the rail with two cable passages, and the stop behind the printer
+  // why: it prints on its side, so the layers run along the force and no supports are needed
+  sketch profile on xz(-outer) {
+    bar = rect(x1 - x0, z1 - z0, center: [(x0 + x1) / 2, (z0 + z1) / 2], corner: [2 mm, 2 mm, 2 mm, 0])
+    stop = polygon([[x0, z1 - 1 mm], [stop_x, z1 - 1 mm], [stop_x, z1 + stop_h - 2 mm], [stop_x - 2 mm, z1 + stop_h], [x0 + 3 mm, z1 + stop_h], [x0, z1 + stop_h - 3 mm]])
+    pass_a = rect(38 mm, 44 mm, center: [x0 + 46 mm, z0], corner: 7 mm)
+    pass_b = rect(38 mm, 44 mm, center: [x0 + 94 mm, z0], corner: 7 mm)
+    outline = bar + stop - pass_a - pass_b
+  }
+  body = extrude(profile, inner - outer, down: true)
+  // why: the fillet in this corner lowers the stress when someone pushes the tray in hard
+  root = fillet(edges(near: [stop_x, (outer + inner) / 2, z1]), 2 mm)
+  // Low ridge that positions the printer sideways
+  sketch lip_plan on xz(-outer) { lip = rect(44 mm, 9 mm, center: [x0 + 60 mm, z1 + 3.5 mm], corner: [0, 0, 3 mm, 3 mm]) }
+  lip = extrude(lip_plan, side - outer, down: true)
+
+  // Inserts at the bottom hold the rail to the bottom board
+  floor_seats = hole(body.bottom, at: [[base.rail_xa, -base.rail_ya], [base.rail_xb, -base.rail_ya]], d: 3.2 mm, depth: 12 mm, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame floor_mouths = axis(floor_seats, at: body.bottom)
+  frame print_bed = place(body.front, at: [0, 0])
+}

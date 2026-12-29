@@ -1,0 +1,41 @@
+partdown 3
+part "Cable comb" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  use board_right = part("board_right.part")
+  // rough: cable thicknesses estimated from photos, measure yours with a calliper
+  param hdmi_d = 7 mm in 5..9 mm "HDMI cable thickness"
+  param usb_d = 4.5 mm in 3..6 mm "USB cable thickness"
+  let under = 2.5 mm
+  let high = 14 mm
+  let tooth = 4 mm
+  let wh = hdmi_d + 1 mm
+  let wu = usb_d + 0.9 mm
+  let x1 = wh / 2 + tooth + wu / 2
+  let x2 = x1 + tooth + wu
+  let s = board_right.comb_s
+
+  // The slot narrows at its mouth: a finger pushes the cable in and it does not fall out by itself
+  // why: the teeth are thick and stiff and the soft cable insulation gives way, because thin PLA snaps break
+  let gap = formula(x, w, is: polygon([[x - w / 2, 3 mm], [x + w / 2, 3 mm], [x + w / 2, high - 3 mm], [x + w / 2 - 0.7 mm, high - 2 mm], [x + w / 2 + 1 mm, high + 1 mm], [x - w / 2 - 1 mm, high + 1 mm], [x - w / 2 + 0.7 mm, high - 2 mm], [x - w / 2, high - 3 mm]]))
+  sketch profile on xz {
+    ears = rect(2 * s + 12 mm, under, center: [0, under / 2])
+    block = rect(2 * x2 + wu + 2 * tooth, high, center: [0, high / 2], corner: [0, 0, 1.5 mm, 1.5 mm])
+    hdmi = gap(0 mm, wh)
+    usb_a = gap(-x2, wu)
+    usb_b = gap(-x1, wu)
+    usb_c = gap(x1, wu)
+    usb_d_gap = gap(x2, wu)
+    outline = ears + block - hdmi - usb_a - usb_b - usb_c - usb_d_gap
+  }
+  body = extrude(profile, 12 mm, both: true)
+  screws = hole(body.bottom, at: [[-s, 0], [s, 0]], d: base.screw_d)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame heads = axis(screws, at: body.top.near([-s, 0, under]))
+  frame print_bed = place(body.front, at: [0, 0])
+}

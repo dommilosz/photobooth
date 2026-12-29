@@ -1,0 +1,36 @@
+partdown 3
+part "Camera and lamp, existing" {
+  material "PLA"
+  color "#f3f2ec"
+  bought
+  designation ""
+
+  use board = part("board_front.part")
+  use base = part("base.part")
+  let front = base.mdf
+  let mid = [0, 298.68 mm - board.drop]
+
+  // White LED lamp disc around the lens
+  sketch disc_plan on xz(front) {
+    disc = circle(d: 100 mm, center: mid)
+    lens_hole = circle(d: 18 mm, center: mid)
+    ring = disc - lens_hole
+  }
+  disc = extrude(disc_plan, 4 mm)
+  // rough: camera body about 60 mm, with the cable at the back
+  sketch neck_plan on xz { neck = rect(50 mm, 42 mm, center: [0, 300.68 mm - board.drop]) }
+  neck = extrude(neck_plan, front)
+  sketch cube_plan on xz(-64 mm) { cube = rect(60 mm, 60 mm, center: mid, corner: 13 mm) }
+  cube = extrude(cube_plan, 64 mm)
+  cube_edge = fillet(edges(cube.start, cube.sides), 6 mm)
+  color cube "#2a2b2d"
+  color cube_edge "#2a2b2d"
+  sketch cable_plan on xz(-95 mm) { cable = circle(d: 9 mm, center: mid) }
+  cable = extrude(cable_plan, 32 mm)
+  color cable "#2a2b2d"
+  sketch lens_plan on xz(front) { lens = circle(d: 17.6 mm, center: mid) }
+  lens = extrude(lens_plan, 1.5 mm)
+  color lens.front "#15161a"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

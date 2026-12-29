@@ -1,0 +1,26 @@
+partdown 3
+part "Knob for the back board" {
+  material "PLA"
+  color "#2b2c2f"
+  made by print(walls: 5, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  param d = 18 mm in 14..22 mm "Knob diameter"
+  param h = 10 mm in 8..14 mm "Knob height"
+  param head_d = 5.3 mm in 5.2..5.8 mm "Seat of the screw head"
+  let web = 4 mm
+
+  sketch plan on xy {
+    disc = circle(d: d)
+    flute = circle(d: 4 mm, center: [d / 2 + 0.8 mm, 0])
+    outline = disc - spin(flute, count: 8)
+  }
+  body = extrude(plan, h)
+  soft_top = chamfer(edges(body.end, body.sides), 0.8 mm)
+  // why: the head of an M3 screw is 5.5 mm and knurled, so once melted in it does not turn in the knob
+  bore = hole(body.top, at: [0, 0], d: 3.3 mm, counterbore_d: head_d, counterbore_depth: h - web)
+
+  frame seat = place(body.bottom, at: [0, 0])
+  frame head = place(origin: [0, 0, web], z: [0, 0, 1])
+  frame print_bed = place(body.bottom, at: [0, 0])
+}

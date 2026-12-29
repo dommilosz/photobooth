@@ -1,0 +1,50 @@
+partdown 3
+part "Printer rail, rear" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 6, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param t = 18 mm in 16..19 mm "Thickness of the post behind the printer"
+  // The rail supports the two rubber feet nearer the back of the box, and its post holds the top rear edge of the printer
+  // why: the edge of the sheet passes 3 mm from the post, and 2 mm are left to the back board
+  let inner = 70.5 mm
+  let outer = 98 mm
+  let z0 = base.low
+  let z1 = base.printer_z
+  let top = z1 + base.printer_h
+  let x1 = base.printer_front - 8 mm
+  let nose_x = base.printer_back - 0.5 mm
+  // why: at this height the back of the printer has the battery lever and a vent, so the post does not touch them
+  let post_x = base.printer_back - 2.5 mm
+  let x_post = post_x - t
+  // why: lower down the rail is narrower, because the 230 V cord comes in next to it through the notch in the back board
+  let x0 = post_x - 13 mm
+
+  // Side profile: the rail with cable passages, the post and the hook above the printer
+  // why: it prints on its side, so the layers run along the force and no supports are needed
+  sketch profile on xz(-outer) {
+    bar = rect(x1 - x0, z1 - z0, center: [(x0 + x1) / 2, (z0 + z1) / 2], corner: [2 mm, 2 mm, 2 mm, 0])
+    post = polygon([[x0, z1 - 14 mm], [post_x, z1 - 14 mm], [post_x, top - 10 mm], [nose_x, top - 7 mm], [nose_x, top + 0.8 mm], [nose_x + 6 mm, top + 0.8 mm], [nose_x + 6 mm, top + 3 mm], [nose_x + 3 mm, top + 6 mm], [x_post + 3 mm, top + 6 mm], [x_post, top + 3 mm], [x_post, z1 - 9 mm]])
+    pass_a = rect(38 mm, 44 mm, center: [x0 + 46 mm, z0], corner: 7 mm)
+    pass_b = rect(38 mm, 44 mm, center: [x0 + 94 mm, z0], corner: 7 mm)
+    outline = bar + post - pass_a - pass_b
+  }
+  body = extrude(profile, outer - inner)
+
+  // why: the fillet in this corner lowers the stress when someone pushes the tray in hard
+  root = fillet(edges(near: [post_x, (outer + inner) / 2, z1]), 5 mm)
+
+  // Inserts at the bottom hold the rail to the bottom board, inserts in the side of the post hold the 230 V cord clamp
+  floor_seats = hole(body.bottom, at: [[base.rail_xa, -base.rail_yb], [base.rail_xb, -base.rail_yb]], d: 3.2 mm, depth: 12 mm, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+  let cord_h = base.stand + 26 mm
+  let cord_s = 9.2 mm
+  cord_seats = hole(body.left.near([x_post, base.rail_yb, z0 + cord_h]), at: [[-(base.rail_yb - cord_s), z0 + cord_h], [-(base.rail_yb + cord_s), z0 + cord_h]], d: 3.2 mm, depth: 11.4 mm, counterbore_d: base.insert_d, counterbore_depth: base.insert_l)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame floor_mouths = axis(floor_seats, at: body.bottom)
+  frame cord_mouths = axis(cord_seats, at: body.left.near([x_post, base.rail_yb, z0 + cord_h]))
+  frame cord_seat = place(origin: [x_post, base.rail_yb, z0 + cord_h], z: [-1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(body.back, at: [0, 0])
+}

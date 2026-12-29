@@ -1,0 +1,12 @@
+partdown 3
+part "10 x 15 cm sheet" {
+  material "Photo paper" (density: 1000 kg/m3)
+  color "#f7f3e6"
+  bought
+  designation "Canon RP-108 or KP-36IP set"
+
+  // The sheet leaves the back of the printer and returns a few times during one print
+  sketch plan on xy { outline = rect(148 mm, 100 mm, center: [74 mm, 0], corner: 1 mm) }
+  sheet = extrude(plan, 0.4 mm)
+  frame rail = place(origin: [0, 0, 0.2 mm], z: [-1, 0, 0], x: [0, 1, 0])
+}

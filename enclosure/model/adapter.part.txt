@@ -1,0 +1,15 @@
+partdown 3
+part "Plug-in power supply, example" {
+  mass 120 g
+  color "#2a2b2d"
+  bought
+  designation ""
+
+  // rough: Raspberry Pi or lamp power supply, example dimensions
+  sketch plug_plan on xy { plug = circle(d: 37 mm) }
+  plug = extrude(plug_plan, 16 mm)
+  sketch plan on plug.top { outline = rect(36 mm, 48 mm, corner: 5 mm) }
+  body = extrude(plan, 34 mm)
+  soft = chamfer(edges(body.top, body.sides), 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

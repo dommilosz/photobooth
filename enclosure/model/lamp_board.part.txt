@@ -1,0 +1,30 @@
+partdown 3
+part "Lamp controller with a Pico, existing" {
+  material "PLA"
+  color "#2a2b2d"
+  bought
+  designation ""
+
+  use board = part("board_front.part")
+  let mid_z = 298.5 mm - board.drop
+
+  // rough: holder from the Fusion model, height from a photo
+  sketch tray_plan on xz(-10 mm) {
+    tray = rect(54 mm, 74.6 mm, center: [-76 mm, mid_z], corner: 2 mm)
+    ear_a = slot(from: [-105 mm, mid_z], to: [-47 mm, mid_z], width: 16 mm)
+    all = tray + ear_a
+  }
+  tray = extrude(tray_plan, 10 mm)
+  sketch board_plan on tray.back { pcb = rect(50 mm, 70 mm, center: [76 mm, mid_z]) }
+  pcb = extrude(board_plan, 1.6 mm)
+  color pcb "#1f7a4d"
+  sketch parts_plan on pcb.back {
+    pico = rect(21 mm, 51 mm, center: [86 mm, mid_z + 4 mm])
+    jack = rect(10 mm, 14 mm, center: [58 mm, mid_z - 27 mm])
+    fet = rect(5 mm, 11 mm, center: [66 mm, mid_z + 10 mm])
+    all = pico + jack + fet
+  }
+  chips = extrude(parts_plan, 9 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

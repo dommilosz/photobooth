@@ -1,0 +1,45 @@
+partdown 3
+part "Back board, 260 x 380" {
+  material "MDF" (density: 750 kg/m3)
+  color "#c9a77c"
+  made by saw then drill
+  or made by laser
+  or made by cnc_router
+
+  use base = part("base.part")
+  param notch = 12 mm in 9..14 mm "Width of the cord notch"
+  param vent_d = 60 mm in 50..70 mm "Fan hole"
+  // why: after every power cut the printer has to be switched on with the button on its top, so a finger must reach it without taking the board off
+  param finger_d = 35 mm in 30..40 mm "Finger hole for the printer's power button"
+
+  let low = base.low
+  let vent_h = 325 mm
+  let cord_x = base.printer_back - 19 mm
+  let cord_h = 30 mm
+  let button_x = base.printer_front - 18 mm
+  let button_h = base.stand + base.printer_h + 16.4 mm
+  sketch plan on xz(-base.in_y) {
+    outline = rect(base.box_w, base.wall_h, center: [0, low + base.wall_h / 2])
+    // The cord comes in from below, so the back comes off without unthreading it
+    cord = rect(notch, 2 * cord_h, center: [cord_x, low], corner: notch / 2 - 0.5 mm)
+    fan = circle(d: vent_d, center: [0, low + vent_h])
+    finger = circle(d: finger_d, center: [button_x, low + button_h])
+    sheet = outline - cord - fan - finger
+  }
+  board = extrude(plan, base.mdf, down: true)
+
+  // Four through holes for the knobs and two for the grille
+  let hx = base.in_x - base.hole_a
+  let hz = [low + base.hole_c, base.high - base.hole_c]
+  corner_holes = hole(board.back, at: [[-hx, hz[0]], [hx, hz[0]], [hx, hz[1]], [-hx, hz[1]]], d: base.mdf_d)
+  vent_holes = hole(board.back, at: [[-39 mm, low + vent_h], [39 mm, low + vent_h]], d: base.mdf_d)
+
+  // Pear-wood foil on the outside and on the edges; the inside stays bare MDF
+  color board.back "#a9683c"
+  color board.side(outline) "#a9683c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame knob_seats = axis(corner_holes, at: board.back)
+  frame vent_screws = axis(vent_holes, at: board.back)
+  frame vent_seat = place(origin: [0, base.in_y, low + vent_h], z: [0, -1, 0], x: [1, 0, 0])
+}

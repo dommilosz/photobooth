@@ -1,0 +1,33 @@
+partdown 3
+part "230 V cord clamp" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 5, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  use rail_b = part("rail_b.part")
+  // why: a 6.5-8.5 mm cord stands proud of the groove, so the M3 x 20 screws press it against the rail post before the clamp bottoms out
+  param channel = 4.6 mm in 3.5..6 mm "Depth of the cord groove"
+  let w = rail_b.outer - rail_b.inner
+  let high = 9 mm
+  let long = 18 mm
+
+  sketch profile on xz {
+    outer = rect(w, high, center: [0, high / 2], corner: [0, 0, 2.5 mm, 2.5 mm])
+    room = polygon([[-5.4 mm, -1 mm], [5.4 mm, -1 mm], [5.4 mm, 1 mm], [3.4 mm, channel], [-3.4 mm, channel], [-5.4 mm, 1 mm]])
+    outline = outer - room
+  }
+  body = extrude(profile, long, both: true)
+  // Teeth that bite into the insulation
+  sketch teeth_plan on yz(-3.4 mm) {
+    tooth = polygon([[-1.2 mm, channel + 0.2 mm], [1.2 mm, channel + 0.2 mm], [0, channel - 1 mm]])
+    teeth = repeat(tooth, at: row(from: [-6 mm, 0], to: [6 mm, 0], count: 4))
+  }
+  teeth = extrude(teeth_plan, 6.8 mm)
+  screws = hole(body.bottom, at: [[-rail_b.cord_s, 0], [rail_b.cord_s, 0]], d: base.screw_d)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame heads = axis(screws, at: body.top)
+  frame print_bed = place(body.top, at: [0, 0])
+}

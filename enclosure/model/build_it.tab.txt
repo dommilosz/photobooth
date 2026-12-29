@@ -1,0 +1,1666 @@
+{
+ "title": "Build it",
+ "about": "Drilling, foil, inserts, assembly and cables, step by step",
+ "show": "build",
+ "format": "4.160",
+ "buy": [
+  {
+   "name": "{material} filament, black",
+   "parts": [
+    "trim.part",
+    "trim_left.part",
+    "tunnel.part",
+    "vent.part",
+    "knob.part"
+   ],
+   "note": "About {parts.mass as mass} for the parts that show on the outside"
+  },
+  {
+   "name": "{material} filament, any colour",
+   "parts": [
+    "block.part",
+    "rail_a.part",
+    "rail_b.part",
+    "pocket.part",
+    "strap_block.part",
+    "reel.part",
+    "clip.part",
+    "comb.part",
+    "cable_clamp.part",
+    "jig.part",
+    "stop.part",
+    "guide.part"
+   ],
+   "note": "About {parts.mass as mass} for the parts inside and the drilling aids"
+  },
+  {
+   "name": "Self-adhesive wood foil, Vénilia 56180 Peartree Medium",
+   "note": "A 2 m roll is enough: about 1.1 m is used, at a roll width of 67.5 cm"
+  },
+  {
+   "name": "Acrylic primer or varnish for MDF",
+   "note": "Without it the foil sticks badly to bare board"
+  },
+  {
+   "name": "Epoxy glue",
+   "note": "A drop under every insert in a board"
+  },
+  {
+   "name": "Self-adhesive felt, 3 mm",
+   "note": "For any play between the printer and the pocket"
+  },
+  {
+   "name": "Hook-and-loop cable straps, 10 mm",
+   "note": "A few, for the spare length of the power leads"
+  },
+  {
+   "name": "Polyester rope 4-5 mm, 2 m",
+   "note": "To tie the booth to the table"
+  },
+  {
+   "name": "USB-A to USB-C cable, angled plug, up to 1 m",
+   "note": "For the printer. The plug must be no thicker than 10 mm"
+  },
+  {
+   "name": "DC splitter for the fan",
+   "note": "Only if the lamp's power supply is 12 V as well"
+  },
+  {
+   "name": "Cable tie, 3.6 mm",
+   "note": "One on the power strip cord, just above the clamp"
+  }
+ ],
+ "tools": [
+  "Soldering iron with a tip for M3 inserts",
+  "Long 2.5 mm ball-end hex key",
+  "Drill, with 4, 6 and 10 mm bits",
+  "Jigsaw with a fine blade",
+  "60 and 35 mm hole saws, or just the jigsaw",
+  "Two clamps",
+  "Ruler and pencil",
+  "Craft knife and a soft cloth",
+  "180 grit sandpaper",
+  "Safety glasses and an FFP2 dust mask"
+ ],
+ "inputs": [
+  "block.material = PLA or PETG or ASA or ABS",
+  "8.5 mm <= base.mdf <= 9.5 mm",
+  "181 mm <= base.printer_w <= 183.5 mm",
+  "131 mm <= base.printer_d <= 134 mm",
+  "56 mm <= base.printer_h <= 59 mm",
+  "146 mm <= base.win_w <= 150 mm",
+  "45 mm <= base.win_h <= 47 mm"
+ ],
+ "before": [
+  {
+   "title": "Print the frame and the jig first",
+   "note": "The right frame, the jig, the guide and the depth stop are short prints. Print the rest once the frame fits the printer."
+  },
+  {
+   "title": "Try the frame on the printer",
+   "note": "Put the printer on something {base.printer_z - base.win_z + 33.5 mm as length} high, open its front cover and push the tray in. Stand the frame in front of it on the table.\nThe tray, with a photo on it, must pass through the opening without touching anything.\nAlso measure the gaps between the tray and the sides of the printer: about {base.printer_w / 2 - (base.win_y - base.printer_y) - 59.2 mm as length} on the ink door side, about {base.printer_w / 2 + (base.win_y - base.printer_y) - 59.2 mm as length} on the other."
+  },
+  {
+   "title": "Measure the power supplies and cables",
+   "note": "There is room for a printer power supply up to 122 x 60 x 31 mm and a power strip up to 190 x 55 mm.\nHDMI up to 7 mm, USB up to 4.5 mm, power strip cord 6.5-8.5 mm. If something is bigger, change it in the parts before you print them.\nThere are only 11 mm next to the printer's USB socket, so it needs a flat angled USB-C plug."
+  },
+  {
+   "title": "Set the drilling depth",
+   "note": "Melt an insert into the side of the depth stop and drive an M3 x 8 screw into it.\nPush a 4 mm bit to the bottom of the setting hole in the jig, lower the stop onto the jig and tighten the screw.\nThe bit then goes 7 mm into the board, tip included. Try it on an offcut: the board is 9 mm thick, so 2 mm are left.",
+   "do": {
+    "tool": "drill",
+    "scrap": [
+     "120 mm",
+     "80 mm",
+     "9 mm",
+     "mdf"
+    ],
+    "at": [
+     [
+      0,
+      0,
+      "9 mm"
+     ]
+    ],
+    "d": "4 mm",
+    "up": "+z"
+   }
+  }
+ ],
+ "making": [
+  {
+   "parts": [
+    "board_front.part"
+   ],
+   "inputs": [
+    "method = Drill"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Take the electronics off the front",
+     "note": "Leave the cut-outs and the twelve old holes as they are.\nTen go right through and two are blind, with inserts for the lamp controller and the Raspberry Pi.",
+     "do": {
+      "tool": "none",
+      "does": "drill",
+      "on": "old_holes + old_blind + board.side(screen) + board.side(camera)",
+      "up": "+y"
+     }
+    },
+    {
+     "title": "Mark two holes halfway up the sides",
+     "note": "On the inside, {base.mdf + base.hole_a as length} from the side edge and {base.hole_mid as length} from the bottom edge, on both sides.\nThe jig takes care of the corners.",
+     "do": {
+      "tool": "ruler",
+      "on": "new_holes[2] + new_holes[5]",
+      "up": "+y"
+     }
+    },
+    {
+     "title": "Drill six blind holes",
+     "note": "Drill from the inside until the depth stop meets the jig. Nothing may come through on the front.\nCorners: jig, letter A, longer wall along the shorter edge of the board. Middle ones: drill guide, its notches on the pencil lines.\nGlasses and mask on, because MDF dust irritates the lungs.",
+     "do": {
+      "tool": "drill",
+      "on": "new_holes",
+      "in": "scrap_board",
+      "up": "+y"
+     }
+    },
+    {
+     "title": "Cover the front with foil",
+     "note": "Break the edges with sandpaper, vacuum and prime the MDF, otherwise the foil peels off. Cut a piece 300 by 420 mm, with the grain upright.\nSmooth it down from the middle, fold the edges 2 cm to the inside, and cut the holes and openings with a knife afterwards.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.front + board.side(outline)",
+      "up": "-y"
+     }
+    }
+   ]
+  },
+  {
+   "parts": [
+    "board_left.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Mark the window and six holes",
+     "note": "Window {base.win_w as length} by {base.win_h as length}: {base.side_d / 2 + base.win_y - base.win_w / 2 as length} from the front edge and {base.side_d / 2 - base.win_y - base.win_w / 2 as length} from the back edge, its bottom {base.win_z - base.win_h / 2 - base.low as length} above the bottom edge.\nFor the corner block: {base.hole_a as length} from the front edge and {base.hole_mid as length} from the bottom edge.\nFor the straps: {base.side_d / 2 - board_left.row_y as length} from the front and from the back edge, at heights {board_left.row_a as length} and {board_left.row_b as length}.\nFor the clip: {base.side_d / 2 + board_left.clip_y as length} from the front edge, at height {board_left.clip_h as length}.",
+     "do": {
+      "tool": "ruler",
+      "on": "board.side(window) + joint_holes[4] + strap_holes + clip_hole",
+      "up": "+x"
+     }
+    },
+    {
+     "title": "Cut the window with a jigsaw",
+     "note": "Drill a 10 mm hole in every corner of the window and join the holes with a laminate blade.\nOnly a narrow strip is left at the back, so support it and do not press on the board.\nThe edge does not have to be neat, because the black frame covers it. Try the frame in it straight away.",
+     "do": {
+      "tool": "jigsaw",
+      "on": "board.side(window)",
+      "in": "clamps",
+      "up": "+x"
+     }
+    },
+    {
+     "title": "Drill ten blind holes",
+     "note": "From the inside, always with the depth stop.\nCorners: jig, letter B. The others: drill guide on the pencil lines.",
+     "do": {
+      "tool": "drill",
+      "on": "joint_holes + strap_holes + clip_hole",
+      "in": "scrap_board",
+      "up": "+x"
+     }
+    },
+    {
+     "title": "Cover the left side with foil",
+     "note": "A piece 240 by 420 mm, with the grain upright. Cut the foil crosswise in the window and fold it inwards.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.left + board.side(outline)",
+      "up": "-x"
+     }
+    }
+   ]
+  },
+  {
+   "parts": [
+    "board_right.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Mark the window and seven holes",
+     "note": "Window {base.win_w as length} by {base.win_h as length}: {base.side_d / 2 + base.win_y - base.win_w / 2 as length} from the front edge and {base.side_d / 2 - base.win_y - base.win_w / 2 as length} from the back edge, its bottom {base.win_z - base.win_h / 2 - base.low as length} above the bottom edge.\nFor the corner block: {base.hole_a as length} from the front edge and {base.hole_mid as length} from the bottom edge.\nFor the tray pocket: {base.side_d / 2 + base.pocket_ya as length} and {base.side_d / 2 + base.pocket_yb as length} from the front edge, at height {base.pocket_z - base.low as length}.\nFor the reels: {base.side_d / 2 - board_right.reel_y as length} from the front and from the back edge, at height {board_right.reel_h as length}.\nFor the comb: {base.side_d / 2 + board_right.comb_y - board_right.comb_s as length} and {base.side_d / 2 + board_right.comb_y + board_right.comb_s as length} from the front edge, at height {board_right.comb_h as length}.",
+     "do": {
+      "tool": "ruler",
+      "on": "board.side(window) + joint_holes[4] + cable_holes + pocket_holes",
+      "up": "-x"
+     }
+    },
+    {
+     "title": "Cut the window with a jigsaw",
+     "note": "Drill a 10 mm hole in every corner of the window and join the holes with a laminate blade.\nOnly a narrow strip is left at the back, so support it and do not press on the board.\nThe edge does not have to be neat, because the black frame covers it. Try the frame in it straight away.",
+     "do": {
+      "tool": "jigsaw",
+      "on": "board.side(window)",
+      "in": "clamps",
+      "up": "-x"
+     }
+    },
+    {
+     "title": "Drill eleven blind holes",
+     "note": "From the inside, always with the depth stop.\nCorners: jig, letter B. The others: drill guide on the pencil lines.",
+     "do": {
+      "tool": "drill",
+      "on": "joint_holes + cable_holes + pocket_holes",
+      "in": "scrap_board",
+      "up": "-x"
+     }
+    },
+    {
+     "title": "Cover the right side with foil",
+     "note": "Same as the left one: a piece 240 by 420 mm, with the grain upright.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.right + board.side(outline)",
+      "up": "+x"
+     }
+    }
+   ]
+  },
+  {
+   "parts": [
+    "board_top.part"
+   ],
+   "inputs": [
+    "method = Drill"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Mark two holes for the clips",
+     "note": "On the underside, {base.box_w / 2 - board_top.clip_x as length} from the left and from the right edge, {base.lid_d / 2 - board_top.clip_y as length} from the back edge.\nThe jig takes care of the corners.",
+     "do": {
+      "tool": "ruler",
+      "on": "clip_holes",
+      "up": "-z"
+     }
+    },
+    {
+     "title": "Drill six blind holes",
+     "note": "From below, with the depth stop. Corners: jig, letter C, longer wall along the shorter edge of the board.\nNo screw will show on the top.",
+     "do": {
+      "tool": "drill",
+      "on": "corner_holes + clip_holes",
+      "in": "scrap_board",
+      "up": "-z"
+     }
+    },
+    {
+     "title": "Cover the top with foil",
+     "note": "A piece 300 by 260 mm. Fold the edges under.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.top + board.side(outline)",
+      "up": "+z"
+     }
+    }
+   ]
+  },
+  {
+   "parts": [
+    "base.part"
+   ],
+   "inputs": [
+    "method = Drill"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Mark the rails and the rope",
+     "note": "Left means left when you stand in front of the booth.\nRails: {base.box_w / 2 + base.rail_xa as length} from the left and {base.box_w / 2 - base.rail_xb as length} from the right edge, {base.lid_d / 2 + base.rail_ya as length} from the front and {base.lid_d / 2 - base.rail_yb as length} from the back.\nRope: {base.box_w / 2 - 20 mm as length} from the left and from the right, {base.lid_d / 2 - 50 mm as length} from the back.",
+     "do": {
+      "tool": "ruler",
+      "on": "rail_holes + tether_holes",
+      "up": "+z"
+     }
+    },
+    {
+     "title": "Drill ten through holes",
+     "note": "No depth stop here. Corners: jig, letter C. Rails with the 4 mm bit, the two rope holes with the 6 mm bit.\nSmooth the edges of the rope holes with sandpaper.",
+     "do": [
+      {
+       "tool": "drill",
+       "on": "corner_holes + rail_holes",
+       "in": "scrap_board",
+       "up": "+z"
+      },
+      {
+       "tool": "drill",
+       "on": "tether_holes",
+       "in": "scrap_board",
+       "up": "+z"
+      }
+     ]
+    },
+    {
+     "title": "Cover the bottom with foil if you like",
+     "note": "A piece 300 by 260 mm. The bottom does not show, so it is enough to cover its edges.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.bottom + board.side(outline)",
+      "up": "-z"
+     }
+    }
+   ]
+  },
+  {
+   "parts": [
+    "board_back.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "blank": "#c9a77c",
+   "steps": [
+    {
+     "title": "Mark the holes in the back board",
+     "note": "Measured from the left as seen from the front of the booth. From behind that is the right side.\nFan hole {board_back.vent_d as length}: in the middle of the width, centre {board_back.vent_h as length} from the bottom. Next to it two 4 mm holes, 39 mm from its centre.\nFinger hole {board_back.finger_d as length}: {base.box_w / 2 + board_back.button_x as length} from the left, centre {board_back.button_h as length} from the bottom.\nCord notch {board_back.notch as length} by {board_back.cord_h as length}: at the bottom edge, centre {base.box_w / 2 + board_back.cord_x as length} from the left.",
+     "do": {
+      "tool": "ruler",
+      "on": "board.side(fan) + board.side(finger) + board.side(cord) + vent_holes",
+      "up": "+y"
+     }
+    },
+    {
+     "title": "Cut two circles and the notch",
+     "note": "The circles with hole saws or the jigsaw, the notch with the jigsaw.\nSmooth the edges with sandpaper, so that they do not chafe the cord or a finger.",
+     "do": [
+      {
+       "tool": "hole_saw",
+       "on": "board.side(fan) + board.side(finger)",
+       "in": "scrap_board",
+       "up": "+y"
+      },
+      {
+       "tool": "jigsaw",
+       "on": "board.side(cord)",
+       "in": "clamps",
+       "up": "+y"
+      }
+     ]
+    },
+    {
+     "title": "Drill six through holes",
+     "note": "Corners: jig, letter A, no depth stop. The two next to the fan as marked in pencil.",
+     "do": {
+      "tool": "drill",
+      "on": "corner_holes + vent_holes",
+      "in": "scrap_board",
+      "up": "+y"
+     }
+    },
+    {
+     "title": "Cover the back with foil",
+     "note": "A piece 300 by 420 mm, with the grain upright. Cut the holes with a knife afterwards.",
+     "do": {
+      "tool": "squeegee",
+      "does": "coat",
+      "on": "board.back + board.side(outline)",
+      "up": "+y"
+     }
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": "Check that nothing is missing",
+   "note": "Prints: 10 corner blocks, 2 rails, tray pocket, tunnel, 2 frames, 4 strap blocks, 3 clips, comb, 2 reels, cord clamp, grille and 4 knobs.\nThe jig, the guide and the depth stop are no longer needed.",
+   "moves": [
+    {
+     "add": [
+      "jig",
+      "stop"
+     ],
+     "on": "base",
+     "from": "+z"
+    },
+    {
+     "add": "ins_stop",
+     "on": "stop",
+     "from": "+x",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "scr_stop",
+     "on": "stop",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "guide",
+     "on": "base",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Press the inserts into the boards",
+   "note": "Lay the board on a towel, foil side down. Put a drop of epoxy in the hole and press the insert in cold, flush with the board.\nDo not use the soldering iron here, because it scorches MDF.\nFront 6 new ones, left side 10, right side 11, top 6. Keep the glue out of the thread.",
+   "moves": [
+    {
+     "on": "board_front",
+     "up": "+y"
+    },
+    {
+     "add": "ins_old",
+     "on": "board_front",
+     "from": "+y",
+     "by": "press",
+     "with": "mallet",
+     "glue": true
+    },
+    {
+     "add": "ins_front",
+     "on": "board_front",
+     "from": "+y",
+     "by": "press",
+     "with": "mallet",
+     "glue": true
+    },
+    {
+     "on": "board_left",
+     "up": "+x"
+    },
+    {
+     "add": [
+      "ins_left",
+      "ins_straps",
+      "ins_clip"
+     ],
+     "on": "board_left",
+     "from": "+x",
+     "by": "press",
+     "with": "mallet",
+     "glue": true
+    },
+    {
+     "on": "board_right",
+     "up": "-x"
+    },
+    {
+     "add": [
+      "ins_right",
+      "ins_cables",
+      "ins_pocket"
+     ],
+     "on": "board_right",
+     "from": "-x",
+     "by": "press",
+     "with": "mallet",
+     "glue": true
+    },
+    {
+     "on": "board_top",
+     "up": "-z"
+    },
+    {
+     "add": [
+      "ins_top",
+      "ins_clips"
+     ],
+     "on": "board_top",
+     "from": "-z",
+     "by": "press",
+     "with": "mallet",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Melt inserts into six corner blocks",
+   "note": "Soldering iron at about 220 °C, light pressure, no hurry, window open. The insert ends up flush with the surface.\nThe two bottom front blocks: one insert at the bottom. The two bottom rear ones: at the bottom and at the back. The two top rear ones: only at the back.\nThe other four blocks get no inserts.",
+   "moves": [
+    {
+     "on": "corner_low_a.block",
+     "up": "-z"
+    },
+    {
+     "add": "corner_low_a.ins_z",
+     "on": "corner_low_a.block",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_low_b.ins_z",
+     "on": "corner_low_b.block",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_low_c.ins_z",
+     "on": "corner_low_c.block",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_low_d.ins_z",
+     "on": "corner_low_d.block",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "corner_low_c.block",
+     "up": "+y"
+    },
+    {
+     "add": "corner_low_c.ins_y",
+     "on": "corner_low_c.block",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_low_d.ins_x",
+     "on": "corner_low_d.block",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_high_c.ins_x",
+     "on": "corner_high_c.block",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "add": "corner_high_d.ins_y",
+     "on": "corner_high_d.block",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    }
+   ]
+  },
+  {
+   "title": "Melt inserts into the other prints",
+   "note": "Rails: two at the bottom of each, and two more in the side of the post of the rear one.\nFrames: four each, in the sleeve. Grille: two in the ears and four in the posts for the fan.",
+   "moves": [
+    {
+     "on": "rail_a",
+     "up": "-z"
+    },
+    {
+     "add": "ins_rail_a",
+     "on": "rail_a",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "rail_b",
+     "up": "-z"
+    },
+    {
+     "add": "ins_rail_b",
+     "on": "rail_b",
+     "from": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "rail_b",
+     "up": "-x"
+    },
+    {
+     "add": "ins_cord",
+     "on": "rail_b",
+     "from": "-x",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "trim_right",
+     "up": "-x"
+    },
+    {
+     "add": "ins_trim_r",
+     "on": "trim_right",
+     "from": "-x",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "trim_left",
+     "up": "+x"
+    },
+    {
+     "add": "ins_trim_l",
+     "on": "trim_left",
+     "from": "+x",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "vent",
+     "up": "+y"
+    },
+    {
+     "add": "ins_vent",
+     "on": "vent",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    },
+    {
+     "on": "vent",
+     "up": "-y"
+    },
+    {
+     "add": "ins_fan",
+     "on": "vent",
+     "from": "-y",
+     "by": "press",
+     "with": "soldering_iron"
+    }
+   ]
+  },
+  {
+   "title": "Melt the screws into the knobs",
+   "note": "Heat the head of an M3 x 20 screw and press it straight to the bottom of the knob. Let it cool.",
+   "moves": [
+    {
+     "on": "knobs",
+     "up": "+y"
+    },
+    {
+     "add": "scr_knobs",
+     "on": "knobs",
+     "from": "+y",
+     "by": "press",
+     "with": "soldering_iron"
+    }
+   ]
+  },
+  {
+   "title": "Screw the blocks to the left side",
+   "note": "Five M3 x 16 screws, through the block into the insert in the board. Blocks flush with the edges of the board.\nTurn them so that the inserts face the bottom of the box and the back.",
+   "moves": [
+    {
+     "on": "board_left",
+     "up": "+x"
+    },
+    {
+     "add": [
+      "corner_low_a.block",
+      "corner_mid_a.block",
+      "corner_high_a.block",
+      "corner_low_d.block",
+      "corner_high_d.block"
+     ],
+     "on": "board_left",
+     "from": "+x"
+    },
+    {
+     "add": [
+      "corner_low_a.scr_x",
+      "corner_mid_a.scr_x",
+      "corner_high_a.scr_y",
+      "corner_low_d.scr_y",
+      "corner_high_d.scr_x"
+     ],
+     "on": "board_left",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Screw the blocks to the right side",
+   "note": "The same again, five M3 x 16 screws.",
+   "moves": [
+    {
+     "on": "board_right",
+     "up": "-x"
+    },
+    {
+     "add": [
+      "corner_low_b.block",
+      "corner_mid_b.block",
+      "corner_high_b.block",
+      "corner_low_c.block",
+      "corner_high_c.block"
+     ],
+     "on": "board_right",
+     "from": "-x"
+    },
+    {
+     "add": [
+      "corner_low_b.scr_y",
+      "corner_mid_b.scr_y",
+      "corner_high_b.scr_x",
+      "corner_low_c.scr_x",
+      "corner_high_c.scr_y"
+     ],
+     "on": "board_right",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the frame and the tunnel on the left",
+   "note": "Put the frame with the KEEP CLEAR label into the window from outside, and pass the tunnel through it from inside.\nFour M3 x 8 screws from inside clamp the board between them.",
+   "moves": [
+    {
+     "add": "trim_left",
+     "on": "board_left",
+     "from": "-x"
+    },
+    {
+     "add": "tunnel",
+     "on": "trim_left",
+     "from": "+x"
+    },
+    {
+     "add": "scr_tunnel",
+     "on": "tunnel",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the strap blocks and the clip",
+   "note": "Four blocks with their tunnels level, each on one M3 x 8 screw. Leave the clip loose for now.\nThread the straps through the blocks now, because there is no access later.",
+   "moves": [
+    {
+     "add": "strap_blocks",
+     "on": "board_left",
+     "from": "+x"
+    },
+    {
+     "add": "scr_straps",
+     "on": "strap_blocks",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "clip_left",
+     "on": "board_left",
+     "from": "+x"
+    },
+    {
+     "add": "scr_clip",
+     "on": "clip_left",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the frame and the pocket on the right",
+   "note": "Frame from outside, pocket from inside with its hooks at the top.\nFour M3 x 8 screws into the frame and two above the window into the board.",
+   "moves": [
+    {
+     "add": "trim_right",
+     "on": "board_right",
+     "from": "+x"
+    },
+    {
+     "add": "pocket",
+     "on": "board_right",
+     "from": "-x"
+    },
+    {
+     "add": "scr_pocket",
+     "on": "pocket",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "scr_pocket_top",
+     "on": "pocket",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the comb and the reels",
+   "note": "The comb on two M3 x 8 screws, its slots towards the middle of the box. The reels on one M3 x 16 screw each.",
+   "moves": [
+    {
+     "add": "comb",
+     "on": "board_right",
+     "from": "-x"
+    },
+    {
+     "add": "scr_comb",
+     "on": "comb",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "reels",
+     "on": "board_right",
+     "from": "-x"
+    },
+    {
+     "add": "scr_reels",
+     "on": "reels",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Screw the rails to the bottom board",
+   "note": "Four M3 x 16 screws with washers, from below. The posts of the rails end up nearer the left side, the taller one at the back.",
+   "moves": [
+    {
+     "on": "base",
+     "up": "+z"
+    },
+    {
+     "add": [
+      "rail_a",
+      "rail_b"
+     ],
+     "on": "base",
+     "from": "+z"
+    },
+    {
+     "add": "wash_rails",
+     "on": "base",
+     "from": "-z"
+    },
+    {
+     "add": "scr_rails",
+     "on": "wash_rails",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Clamp the power strip cord to the rail",
+   "note": "Do it now, on the table, because the hex key does not fit once the box is closed.\nThe cord runs up from the floor along the post. Leave 20 cm between the clamp and the strip.\nTighten the two M3 x 20 screws in turns until the cord no longer slides, but do not crush its insulation. Put a cable tie on it just above the clamp, because PLA relaxes over time. Pull hard to check.",
+   "moves": [
+    {
+     "add": "cable_clamp",
+     "on": "rail_b",
+     "from": "-x"
+    },
+    {
+     "add": "scr_cord",
+     "on": "cable_clamp",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Join the sides to the front",
+   "note": "Put the electronics back. Lay the front on two books, so that the screen does not touch the table, and stand both sides on it.\nSix M3 x 16 screws from inside, through the blocks.",
+   "moves": [
+    {
+     "on": "board_front",
+     "up": "+y"
+    },
+    {
+     "add": [
+      "screen",
+      "camera",
+      "pi_box",
+      "lamp_board"
+     ],
+     "on": "board_front",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "board_left",
+      "board_right"
+     ],
+     "on": "board_front",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "corner_low_a.scr_y",
+      "corner_mid_a.scr_y",
+      "corner_high_a.scr_x",
+      "corner_low_b.scr_x",
+      "corner_mid_b.scr_x",
+      "corner_high_b.scr_y"
+     ],
+     "on": "board_front",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the bottom together with the feet",
+   "note": "The front is still lying on the books. Lower the bottom board onto the bottom edges of the sides until the rails are inside the box.\nDrive four M3 x 20 screws through the feet into the bottom blocks. Leave the cord loose on the left, at the back.",
+   "moves": [
+    {
+     "add": "base",
+     "on": "corner_low_a.block",
+     "from": "+y"
+    },
+    {
+     "add": "feet",
+     "on": "base",
+     "from": "-z"
+    },
+    {
+     "add": "scr_feet",
+     "on": "feet",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Screw on the top from inside",
+   "note": "Four M3 x 16 screws through the top blocks. The board sticks out by 1 mm at the front and at the back, because the MDF is 9 mm and not 10.\nNow go round and tighten all the screws, with care.",
+   "moves": [
+    {
+     "add": "board_top",
+     "on": "board_left",
+     "from": "+z"
+    },
+    {
+     "add": "corner_high_a.scr_z",
+     "on": "corner_high_a.block",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "-30 mm"
+     ]
+    },
+    {
+     "add": "corner_high_b.scr_z",
+     "on": "corner_high_b.block",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "-30 mm"
+     ]
+    },
+    {
+     "add": "corner_high_c.scr_z",
+     "on": "corner_high_c.block",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "-30 mm"
+     ]
+    },
+    {
+     "add": "corner_high_d.scr_z",
+     "on": "corner_high_d.block",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "-30 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Strap in the power strip and supplies",
+   "note": "Stand the box on its feet. Printer power supply nearer the front, then the power strip nearer the back, sockets towards the middle.\nLeave a gap between the power supplies, because they get warm, and never wrap anything round them. Keep the plug of the strip out of the wall socket for now.",
+   "moves": [
+    {
+     "on": "base",
+     "up": "+z"
+    },
+    {
+     "add": "canon_adapter",
+     "on": "strap_blocks",
+     "from": "+y"
+    },
+    {
+     "add": "strip",
+     "on": "strap_blocks",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "adapter_a",
+      "adapter_b"
+     ],
+     "on": "strip",
+     "from": "+x"
+    },
+    {
+     "add": [
+      "strip_straps",
+      "canon_straps"
+     ],
+     "on": "strap_blocks",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "Run the cables",
+   "note": "Black is 230 V, red is power, yellow the lamp, blue HDMI, green USB. Power runs on the left, HDMI and USB on the right, and only power and the lamp's USB run in the clips under the top.\nLabel the printer's 24 V plug and the lamp plug with tape, because mixing them up can burn the controller.\nPress HDMI and USB into the comb and wind the spare length onto the reels. Keep the space behind the printer, bottom left, empty for the paper.",
+   "moves": [
+    {
+     "add": "clips_top",
+     "on": "board_top",
+     "from": "+y",
+     "slide": [
+      0,
+      0,
+      "-25 mm"
+     ]
+    },
+    {
+     "add": "scr_clips",
+     "on": "clips_top",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "-25 mm"
+     ]
+    }
+   ],
+   "wires": [
+    {
+     "color": [
+      "#1d1e20"
+     ],
+     "d": "7 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "strip",
+      "-94 mm",
+      0,
+      "19 mm"
+     ],
+     "to": [
+      "-86 mm",
+      "190 mm",
+      "14 mm"
+     ],
+     "via": [
+      [
+       "-92 mm",
+       "80 mm",
+       "112 mm"
+      ],
+      [
+       "-92 mm",
+       "84.5 mm",
+       "79 mm"
+      ],
+      [
+       "-90 mm",
+       "97 mm",
+       "50 mm"
+      ],
+      [
+       "-86 mm",
+       "104.5 mm",
+       "32 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#1d1e20"
+     ],
+     "d": "5 mm",
+     "ends": [
+      "plug",
+      "attached"
+     ],
+     "from": [
+      "strip",
+      0,
+      0,
+      "26 mm"
+     ],
+     "to": [
+      "canon_adapter",
+      "61 mm",
+      0,
+      "15 mm"
+     ],
+     "via": [
+      [
+       "-62 mm",
+       "20 mm",
+       "262 mm"
+      ],
+      [
+       "-80 mm",
+       "-20 mm",
+       "316 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#d0342c"
+     ],
+     "d": "4 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "adapter_b",
+      0,
+      0,
+      "50 mm"
+     ],
+     "to": [
+      "pi_box",
+      "66 mm",
+      "104 mm",
+      "320.5 mm"
+     ],
+     "via": [
+      [
+       "-46 mm",
+       "46.4 mm",
+       "396.7 mm"
+      ],
+      [
+       "46 mm",
+       "46.4 mm",
+       "396.7 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#e3a008"
+     ],
+     "d": "4 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "adapter_a",
+      0,
+      0,
+      "50 mm"
+     ],
+     "to": [
+      "lamp_board",
+      "-58 mm",
+      "20.6 mm",
+      "261.5 mm"
+     ]
+    },
+    {
+     "color": [
+      "#1c7ed6"
+     ],
+     "d": "7 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "pi_box",
+      "66 mm",
+      "110 mm",
+      "298.5 mm"
+     ],
+     "to": [
+      "screen",
+      "80 mm",
+      "87 mm",
+      "142 mm"
+     ],
+     "via": [
+      [
+       "100 mm",
+       "20 mm",
+       "280 mm"
+      ],
+      [
+       "113 mm",
+       "-8 mm",
+       "229 mm"
+      ],
+      [
+       "112 mm",
+       "11 mm",
+       "169 mm"
+      ],
+      [
+       "112 mm",
+       "23.1 mm",
+       "195 mm"
+      ],
+      [
+       "112 mm",
+       "50.9 mm",
+       "202.5 mm"
+      ],
+      [
+       "112 mm",
+       "74.4 mm",
+       "186 mm"
+      ],
+      [
+       "112 mm",
+       "76.9 mm",
+       "157.4 mm"
+      ],
+      [
+       "112 mm",
+       "56.6 mm",
+       "137.1 mm"
+      ],
+      [
+       "112 mm",
+       "28 mm",
+       "139.6 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#2f9e44"
+     ],
+     "d": "4.5 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "pi_box",
+      "58 mm",
+      "48 mm",
+      "193 mm"
+     ],
+     "to": [
+      "screen",
+      "60 mm",
+      "40 mm",
+      "142 mm"
+     ],
+     "via": [
+      [
+       "114.5 mm",
+       "2.7 mm",
+       "229 mm"
+      ],
+      [
+       "100 mm",
+       "4 mm",
+       "190 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#2f9e44"
+     ],
+     "d": "4.5 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "pi_box",
+      "74 mm",
+      "48 mm",
+      "193 mm"
+     ],
+     "to": [
+      "camera",
+      0,
+      "95 mm",
+      "288.68 mm"
+     ],
+     "via": [
+      [
+       "114.5 mm",
+       "-28.1 mm",
+       "229 mm"
+      ],
+      [
+       "112 mm",
+       "-15.6 mm",
+       "186 mm"
+      ],
+      [
+       "112 mm",
+       "-13.1 mm",
+       "157.4 mm"
+      ],
+      [
+       "112 mm",
+       "-33.4 mm",
+       "137.1 mm"
+      ],
+      [
+       "112 mm",
+       "-62 mm",
+       "139.6 mm"
+      ],
+      [
+       "112 mm",
+       "-78.5 mm",
+       "163.1 mm"
+      ],
+      [
+       "112 mm",
+       "-71 mm",
+       "190.9 mm"
+      ],
+      [
+       "112 mm",
+       "-45 mm",
+       "203 mm"
+      ],
+      [
+       "114.5 mm",
+       "-18.7 mm",
+       "229 mm"
+      ],
+      [
+       "100 mm",
+       "14 mm",
+       "262 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#2f9e44"
+     ],
+     "d": "4.5 mm",
+     "ends": [
+      "plug",
+      "plug"
+     ],
+     "from": [
+      "pi_box",
+      "74 mm",
+      "32 mm",
+      "193 mm"
+     ],
+     "to": [
+      "lamp_board",
+      "-86 mm",
+      "20.6 mm",
+      "318 mm"
+     ],
+     "via": [
+      [
+       "104 mm",
+       "-60 mm",
+       "250 mm"
+      ],
+      [
+       "104 mm",
+       "24.6 mm",
+       "340 mm"
+      ],
+      [
+       "46 mm",
+       "24.6 mm",
+       "394.5 mm"
+      ],
+      [
+       "-46 mm",
+       "24.6 mm",
+       "394.5 mm"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Connect the printer and slide it in",
+   "note": "Open the front cover. Plug power and USB into the printer first, because there is no access to them later.\nPut it on the rails from the back of the box, front facing right, and slide it under the hooks until it meets the front rail.\nIf it can move forwards, stick 3 mm felt on the end of the pocket's roof.",
+   "moves": [
+    {
+     "add": "printer",
+     "on": "rail_a",
+     "from": "+y"
+    }
+   ],
+   "wires": [
+    {
+     "color": [
+      "#d0342c"
+     ],
+     "d": "4 mm",
+     "ends": [
+      "attached",
+      "attached"
+     ],
+     "from": [
+      "canon_adapter",
+      "-61 mm",
+      0,
+      "15 mm"
+     ],
+     "to": [
+      "printer",
+      "-67 mm",
+      "-68.6 mm",
+      "86 mm"
+     ],
+     "via": [
+      [
+       "-117 mm",
+       "-81 mm",
+       "129 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "#2f9e44"
+     ],
+     "d": "4.5 mm",
+     "ends": [
+      "plug",
+      "attached"
+     ],
+     "from": [
+      "pi_box",
+      "58 mm",
+      "32 mm",
+      "193 mm"
+     ],
+     "to": [
+      "printer",
+      "35 mm",
+      "-86.9 mm",
+      "67 mm"
+     ],
+     "via": [
+      [
+       "114.5 mm",
+       "12.1 mm",
+       "229 mm"
+      ],
+      [
+       "100 mm",
+       "-2 mm",
+       "120 mm"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Fit the grille and the fan",
+   "note": "The grille goes on the inside of the back board, posts inwards, with two M3 x 16 screws and washers.\nThe fan goes on the posts with four M3 x 20 screws, its arrow towards the board, because it blows outwards.\nFeed a 12 V fan from a splitter at the lamp's power supply, but first check that this supply is 12 V too.",
+   "moves": [
+    {
+     "on": "board_back",
+     "up": "+y"
+    },
+    {
+     "add": "vent",
+     "on": "board_back",
+     "from": "-y"
+    },
+    {
+     "add": "wash_vent",
+     "on": "board_back",
+     "from": "+y"
+    },
+    {
+     "add": "scr_vent",
+     "on": "wash_vent",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "on": "board_back",
+     "up": "-y"
+    },
+    {
+     "add": "fan",
+     "on": "vent",
+     "from": "-y"
+    },
+    {
+     "add": "scr_fan",
+     "on": "fan",
+     "from": "-y",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Put the back on, finger-tight",
+   "note": "Turn on the switch of the power strip before you close the back. The cord enters the notch from below, so nothing has to be unplugged.\nThe printer is switched on with a finger through the round hole in the back.\nAlways pull the plug out of the wall before you take the back off. Do not tilt the booth without its back, because the printer slides out.",
+   "moves": [
+    {
+     "on": "base",
+     "up": "+z"
+    },
+    {
+     "add": "board_back",
+     "on": "corner_low_c.block",
+     "from": "+y"
+    },
+    {
+     "add": "knobs",
+     "on": "board_back",
+     "from": "+y",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Load paper into the tray",
+   "note": "Open the outer cover of the tray, then the inner one. If there is an adapter for the small L size inside, take it out.\nPut in at most 18 sheets, glossy side up, and close the inner cover until it clicks. The outer cover stays open.",
+   "moves": [
+    {
+     "on": "tray",
+     "up": "+z"
+    },
+    {
+     "add": "photo",
+     "on": "tray",
+     "from": "-x"
+    },
+    {
+     "add": "inner_lid",
+     "on": "tray",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Push the tray in and print a test",
+   "note": "Push the tray through the window on the right as far as it goes, about 2 cm into the printer. Paper is refilled the same way, without opening the box.\nWhile printing, the sheet slides out on the left a few times and goes back in: do not touch it. The finished photo comes out onto the tray.\nKeep about 25 cm free on the right, and 10 cm on the left and at the back. Turn off auto power-off in the printer's settings. The ink is changed with the back off.",
+   "moves": [
+    {
+     "add": "tray",
+     "on": "printer",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "Tie the booth to the table",
+   "note": "Place it so that the tray does not stick out beyond the table. Pass the rope through the two holes in the bottom and tie it to a table leg or crossbar, with no more than 1 cm of slack.\nTape the power cord to the floor. Never put drinks on the booth, because there is 230 V inside. Pull the plug after the party.\nCarry it from below, and do not leave it in a hot car, because PLA goes soft.",
+   "show": [
+    "base",
+    "board_front"
+   ]
+  }
+ ],
+ "flexible": [
+  "strip_straps",
+  "canon_straps",
+  "screen",
+  "camera",
+  "photo"
+ ]
+}

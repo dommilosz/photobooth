@@ -1,0 +1,58 @@
+partdown 3
+part "Corner drilling jig" {
+  material "PLA"
+  color "#2f7f86"
+  made by print(walls: 4, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param guide_d = 4.2 mm in 4..5 mm "Length that guides the drill bit"
+  let t = 9 mm
+  let lip = 7 mm
+  let wall = 4 mm
+  let w = 48 mm
+  let d = 38 mm
+
+  // Guide plate, with a wall up and down around the corner
+  // why: the wall is on both sides, so the jig works from either face of the board and in every corner
+  sketch plan on xy { plate = rect(w, d, center: [w / 2, d / 2], corner: [0, 0, 6 mm, 0]) }
+  plate = extrude(plan, t)
+  // Next to the walls, a block with a setting hole that sets the depth stop on the drill bit
+  sketch lips_plan on xy(-lip) {
+    low_lip = rect(w + wall, wall, center: [(w - wall) / 2, -wall / 2])
+    side_lip = rect(wall, d + wall, center: [-wall / 2, (d - wall) / 2])
+    gauge = rect(14 mm, 12 mm, center: [-wall - 5 mm, 2 mm], corner: [2 mm, 0, 0, 2 mm])
+    all = low_lip + side_lip + gauge
+  }
+  lips = extrude(lips_plan, t + 2 * lip)
+
+  // A: front and back, B: sides, C: top and bottom
+  // why: the longer wall of the jig always lies along the shorter edge of the board, so the direction cannot be mixed up
+  let ax = base.mdf + base.hole_a
+  let bx = base.hole_a
+  let c1 = (base.lid_d - base.side_d) / 2 + base.hole_b
+  let c2 = base.mdf + base.hole_b
+  guides = hole(plate.top, at: [[ax, base.hole_c], [bx, base.hole_c], [c1, c2]], d: guide_d)
+  // why: the hole is 7 mm deep including the drill tip, so 6 mm at full diameter; 2 mm are left to the face of the board
+  let drill_out = t + base.blind + 1 mm
+  gauge_hole = hole(lips.top, at: [-wall - 5 mm, 2 mm], d: guide_d + 0.3 mm, depth: drill_out)
+
+  sketch letters on plate.top {
+    a = text("A", height: 6 mm, font: bold, at: [ax + 8 mm, base.hole_c - 3 mm], align: center)
+    b = text("B", height: 6 mm, font: bold, at: [bx - 8 mm, base.hole_c - 3 mm], align: center)
+    c = text("C", height: 6 mm, font: bold, at: [c1, c2 + 5 mm], align: center)
+  }
+  marks = cut(letters, depth: 0.6 mm)
+  sketch letters_back on plate.bottom {
+    a = text("A", height: 6 mm, font: bold, at: [ax + 8 mm, -base.hole_c - 3 mm], align: center)
+    b = text("B", height: 6 mm, font: bold, at: [bx - 8 mm, -base.hole_c - 3 mm], align: center)
+    c = text("C", height: 6 mm, font: bold, at: [c1, -c2 - 11 mm], align: center)
+  }
+  marks_back = cut(letters_back, depth: 0.6 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // The depth stop stands on the setting hole before it goes back on the drill bit
+  frame gauge_top = axis(gauge_hole, at: lips.top)
+  // why: it stands on the longer wall, so both sides of the jig print without supports
+  frame print_bed = place(lips.front, at: [0, 0])
+}

@@ -1,0 +1,58 @@
+partdown 3
+part "Tray pocket" {
+  material "PLA"
+  color "#d9822b"
+  made by print(walls: 6, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param t = 3 mm in 2.4..3.5 mm "Flange thickness"
+  param beam_t = 7 mm in 6..8 mm "Flange thickness above the window"
+  param roof_t = 5 mm in 4..6 mm "Roof thickness"
+  let x_wall = base.in_x
+  let x_face = base.in_x - t
+  let reach = x_face - base.printer_front - 0.5 mm
+  let roof_low = base.win_z + base.open_h / 2
+  let top = base.printer_z + base.printer_h
+  // why: the cable reels are above the pocket and start 3 mm higher
+  let crest = top + 10.4 mm
+
+  // The flange lies on the inside of the right board and is screwed to the frame through the cut window
+  sketch flange_plan on yz(x_wall) {
+    low_part = rect(164 mm, 58 mm, center: [base.win_y, base.win_z], corner: 3 mm)
+    high_part = rect(126 mm, 60 mm, center: [base.win_y, crest - 30 mm], corner: 6 mm)
+    opening = rect(base.open_w, base.open_h, center: [base.win_y, base.win_z], corner: 3 mm)
+    outline = low_part + high_part - opening
+  }
+  flange = extrude(flange_plan, t, down: true)
+  // Above the window the flange is thicker and has two extra screws
+  // why: when someone lifts the tray, the hooks pull on exactly this spot, and a thin flange cracked at the window corners in the strength test
+  sketch beam_plan on yz(x_face) { beam = rect(126 mm, crest - roof_low, center: [base.win_y, (crest + roof_low) / 2], corner: [0, 0, 6 mm, 6 mm]) }
+  beam = extrude(beam_plan, beam_t - t, down: true)
+
+  // The roof above the tray guides the photo to the window, and its end stops the front of the printer
+  // why: it touches the smooth band with the Canon logo, between the tray opening and the card slot
+  sketch roof_plan on flange.left { roof = rect(base.open_w, roof_t, center: [-base.win_y, roof_low + roof_t / 2]) }
+  roof = extrude(roof_plan, reach)
+
+  // Three ribs with hooks that hold the top front edge of the printer
+  // why: someone can lift the tray that sticks out, and the front of the printer then tries to rise
+  let step = 52 mm
+  sketch rib_plan on xz(-(base.win_y - step)) {
+    rib = polygon([[x_face + 1 mm, roof_low + 1 mm], [x_face + 1 mm, crest], [base.printer_front + 3 mm, crest], [base.printer_front - 6.5 mm, top + 4.4 mm], [base.printer_front - 6.5 mm, top + 0.8 mm], [base.printer_front + 0.5 mm, top + 0.8 mm], [base.printer_front + 0.5 mm, roof_low + 1 mm]])
+  }
+  rib = extrude(rib_plan, 8 mm, both: true)
+  ribs = repeat(rib, count: 3, by: [0, step, 0])
+  rib_roots = fillet(edges(ribs + rib, beam.end, concave), 2.5 mm)
+
+  // Four M3 x 8 screws go into the inserts of the frame
+  screws = hole(flange.left, at: [[-(base.win_y - base.clip_y), base.win_z - base.clip_z], [-(base.win_y + base.clip_y), base.win_z - base.clip_z], [-(base.win_y + base.clip_y), base.win_z + base.clip_z], [-(base.win_y - base.clip_y), base.win_z + base.clip_z]], d: base.screw_d)
+
+  // Two M3 x 8 screws above the window go into inserts in the board; their heads are sunk in the thick flange
+  top_screws = hole(beam.end, at: [[-base.pocket_ya, base.pocket_z], [-base.pocket_yb, base.pocket_z]], d: base.screw_d, counterbore_d: 7 mm, counterbore_depth: beam_t - t)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top_seats = axis(top_screws, at: beam.end)
+  frame screw_seats = axis(screws, at: flange.left)
+  frame print_bed = place(flange.right, at: [0, 0])
+}

@@ -1,0 +1,14 @@
+partdown 3
+part "M3 washer" {
+  material "304 stainless"
+  color "#3a3b3d"
+  bought
+  designation "ISO 7093 M3, diameter 9 mm"
+  sketch plan on xy {
+    disc = circle(d: 9 mm)
+    bore = circle(d: 3.2 mm)
+    ring = disc - bore
+  }
+  body = extrude(plan, 0.8 mm, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

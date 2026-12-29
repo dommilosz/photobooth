@@ -1,0 +1,35 @@
+partdown 3
+part "7 inch screen with its bezel, existing" {
+  material "PLA"
+  color "#26272a"
+  bought
+  designation ""
+
+  use board = part("board_front.part")
+  use base = part("base.part")
+  let front = base.mdf
+  let mid_z = 116.25 mm - board.drop
+
+  // rough: dimensions from the Fusion model, height from a photo
+  sketch bezel_plan on xz(front) {
+    outer = rect(206 mm, 141 mm, center: [0, mid_z], corner: 14 mm)
+    window = rect(156 mm, 88 mm, center: [0, mid_z + 2 mm])
+    ring = outer - window
+  }
+  bezel = extrude(bezel_plan, 8 mm)
+  sketch glass_plan on xz { glass = rect(178 mm, 126 mm, center: [0, mid_z - 3.5 mm]) }
+  glass = extrude(glass_plan, front + 4 mm)
+  color glass.front "#31414d"
+
+  // Plate at the back with an opening for the connectors
+  sketch back_plan on xz(-2 mm) { plate = rect(210 mm, 151 mm, center: [0, mid_z], corner: 20 mm) }
+  back = extrude(back_plan, 2 mm)
+  // rough: the HDMI plug with an angle adapter stands about 85 mm off the plate
+  sketch plug_plan on xz(-87 mm) { plug = rect(13 mm, 22 mm, center: [80 mm, 142 mm], corner: 3 mm) }
+  plug = extrude(plug_plan, 86 mm)
+  color plug "#e4e4e2"
+  sketch usb_plan on xz(-40 mm) { usb = rect(10 mm, 8 mm, center: [60 mm, 142 mm], corner: 2 mm) }
+  usb = extrude(usb_plan, 39 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

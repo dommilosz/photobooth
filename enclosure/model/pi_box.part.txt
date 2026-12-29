@@ -1,0 +1,31 @@
+partdown 3
+part "Raspberry Pi 4B in its holder, existing" {
+  material "PLA"
+  color "#2a2b2d"
+  bought
+  designation ""
+
+  use board = part("board_front.part")
+  let mid_z = 298.5 mm - board.drop
+  let low = mid_z - 43.5 mm
+
+  // rough: outline from the Fusion model, height from a photo
+  sketch box_plan on xz(-68 mm) { box = rect(50 mm, 87 mm, center: [65 mm, mid_z], corner: 2 mm) }
+  box = extrude(box_plan, 68 mm)
+  sketch ports_plan on xy(low - 10 mm) {
+    ports = rect(14 mm, 34 mm, center: [58 mm, 40 mm]) + rect(14 mm, 34 mm, center: [74 mm, 40 mm])
+  }
+  ports = extrude(ports_plan, 20 mm)
+  color ports "#b9bcc0"
+  // rough: the USB plugs hang about 50 mm below the Raspberry Pi
+  sketch usb_plan on xy(low - 52 mm) { usb = repeat(rect(12 mm, 7 mm), at: [[58 mm, 32 mm], [58 mm, 48 mm], [74 mm, 32 mm], [74 mm, 48 mm]]) }
+  usb = extrude(usb_plan, 43 mm)
+  // rough: the HDMI and USB-C plugs reach about 110 mm behind the board
+  sketch plug_plan on xz(-110 mm) { hdmi = rect(12 mm, 20 mm, center: [66 mm, mid_z + 10 mm], corner: 3 mm) }
+  hdmi = extrude(plug_plan, 44 mm)
+  color hdmi "#e4e4e2"
+  sketch power_plan on xz(-104 mm) { power = rect(8 mm, 12 mm, center: [66 mm, mid_z + 32 mm], corner: 3 mm) }
+  power = extrude(power_plan, 38 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

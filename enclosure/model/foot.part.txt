@@ -1,0 +1,12 @@
+partdown 3
+part "Rubber foot 20 x 10" {
+  material "Rubber" (density: 1200 kg/m3)
+  color "#2f2f31"
+  bought
+  designation "Rubber foot 20 x 10 mm with a metal bush, hole for M3-M4"
+  sketch plan on xy { disc = circle(d: 20 mm) }
+  body = extrude(plan, 10 mm, draft: 4 deg)
+  bore = hole(body.top, at: [0, 0], d: 3.4 mm, counterbore_d: 9 mm, counterbore_depth: 5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1])
+  frame head = place(origin: [0, 0, 5 mm], z: [0, 0, 1])
+}

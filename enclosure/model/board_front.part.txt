@@ -1,0 +1,41 @@
+partdown 3
+part "Front board, 260 x 380" {
+  material "MDF" (density: 750 kg/m3)
+  color "#c9a77c"
+  made by drill
+  or made by laser
+  or made by cnc_router
+
+  use base = part("base.part")
+  // rough: on the photo the screen and the camera sit about 10 mm lower than in the Fusion model; the new holes stay clear of both positions
+  param drop = 10 mm in 0..15 mm "How much lower than in Fusion the screen and the camera sit"
+
+  let low = base.low
+  let mid_cam = low + 298.68 mm - drop
+  sketch plan on xz(base.in_y) {
+    outline = rect(base.box_w, base.wall_h, center: [0, low + base.wall_h / 2])
+    screen = rect(180 mm, 128 mm, center: [0, low + 112.75 mm - drop])
+    camera = rect(51.5 mm, 44 mm, center: [0, low + 300.68 mm - drop])
+    sheet = outline - screen - camera
+  }
+  board = extrude(plan, base.mdf)
+  // Ten through holes that are already in the board: six for the screen and four for the camera
+  old_holes = hole(board.front, at: [[-45 mm, mid_cam], [45 mm, mid_cam], [0, mid_cam - 45 mm], [0, mid_cam + 45 mm], [-99 mm, low + 70.75 mm - drop], [99 mm, low + 70.75 mm - drop], [-99 mm, low + 161.75 mm - drop], [99 mm, low + 161.75 mm - drop], [-53 mm, low + 182.75 mm - drop], [53 mm, low + 182.75 mm - drop]], d: 4 mm)
+  // why: these two holes are blind, 6 mm deep from inside, with inserts for the lamp controller and the Raspberry Pi
+  old_blind = hole(board.back, at: [[107.26 mm, mid_cam], [-77.5 mm, mid_cam]], d: 4 mm, depth: base.blind)
+
+  // Six new blind holes from inside, 27 mm from the side edges; nothing shows on the front
+  let hx = base.in_x - base.hole_a
+  let hz = [low + base.hole_c, low + base.hole_mid, base.high - base.hole_c]
+  new_holes = hole(board.back, at: [[-hx, hz[0]], [hx, hz[0]], [hx, hz[1]], [hx, hz[2]], [-hx, hz[2]], [-hx, hz[1]]], d: base.mdf_d, depth: base.blind)
+
+  // Pear-wood foil on the outside and on the edges; the inside stays bare MDF
+  color board.front "#a9683c"
+  color board.side(outline) "#a9683c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Middle of the bottom edge on the inside, the reference for the screen, the camera and the rest
+  frame inside = place(origin: [0, -base.in_y, low], z: [0, 0, 1], x: [1, 0, 0])
+  frame old_seats = axis(old_blind, at: board.back)
+  frame new_seats = axis(new_holes, at: board.back)
+}

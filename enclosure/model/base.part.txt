@@ -1,0 +1,106 @@
+partdown 3
+part "Bottom board, 260 x 220" {
+  material "MDF" (density: 750 kg/m3)
+  color "#c9a77c"
+  made by drill
+  or made by laser
+  or made by cnc_router
+
+  // why: the boards are already cut to the Fusion model, so their length and width must not change; only holes may be added
+  let box_w = 260 mm
+  let side_d = 200 mm
+  let wall_h = 380 mm
+  let lid_d = 220 mm
+  param mdf = 9 mm in 8..10 mm "MDF board thickness"
+  param mdf_d = 4 mm in 3.2..5 mm "Hole diameter in the boards"
+  // why: the two blind insert holes that were already in the front board are just as deep
+  param blind = 6 mm in 5.7..6.5 mm "Depth of the blind holes in the boards"
+  param insert_d = 4 mm in 3.8..4.8 mm "Hole for an M3 insert in a print"
+  param insert_l = 6.2 mm in 4..8 mm "Depth of the insert seat in a print"
+  // Canon SELPHY CP1500 printer, from Canon's data
+  param printer_w = 182.2 mm in 180..185 mm "Printer width"
+  param printer_d = 133 mm in 130..136 mm "Printer depth"
+  param printer_h = 57.6 mm in 55..60 mm "Printer height"
+
+  // why: the underside of the box is 10 mm above the table, because the rubber feet and the screw heads are below it
+  let foot_h = 10 mm
+  // Bottom and top edge of the four walls, and the inner faces of the sides, front and back
+  let low = foot_h + mdf
+  let high = low + wall_h
+  let in_x = box_w / 2 - mdf
+  let in_y = side_d / 2
+
+  // Corner block: arm, height and distances of the holes from the inner corner
+  // why: a height of 22 mm fits under the screen plate, which starts 29 mm above the bottom of the front board
+  let leg = 30 mm
+  let block_h = 22 mm
+  // why: 18 mm from the corner leaves room for the hex key, and an M3 x 16 screw from inside reaches 4.5 mm into the insert in the board
+  let hole_a = 18 mm
+  let hole_b = 9 mm
+  let hole_c = 11 mm
+  let head_at = 11.5 mm
+  let head_d = 6.5 mm
+  // why: at this height there is free space between the screen plate and the lamp controller
+  let hole_mid = 220 mm
+  let screw_d = 3.4 mm
+
+  // The printer faces right, set back so that its open front cover fits inside the box
+  // why: the cover reaches 48 mm in front of the printer, measured on a photo with a coin for scale
+  let stand = 34 mm
+  let printer_front = in_x - 55 mm
+  let printer_back = printer_front - printer_d
+  let printer_y = 5.5 mm
+  let printer_z = low + stand
+  // Shared centre of the tray window in the right board and of the paper slot in the left one
+  // rough: the tray centre is 10 mm from the printer centre, towards the ink door; measured on photos to about 1 mm
+  let win_y = printer_y + 10 mm
+  let win_z = printer_z + 17.5 mm
+  param win_w = 148 mm in 146..152 mm "Width of the window in the side boards"
+  param win_h = 46 mm in 45..48 mm "Height of the window in the side boards"
+  // Clear opening of the window: the tray is 119.5 mm wide and about 22 mm high
+  // why: up to 18 photos can lie on the tray, and halfway along they sit higher, because their far end rests on the slope of the cover
+  let open_w = 126 mm
+  let open_h = 39 mm
+  // Frame screws, two on each side of the opening
+  let clip_y = open_w / 2 + 5 mm
+  let clip_z = 8 mm
+  // Two screws of the tray pocket in the right board, above the window
+  let pocket_ya = -10 mm
+  let pocket_yb = 40 mm
+  let pocket_z = low + 83 mm
+
+  // Holes measured from the board edges: corners, the two printer rails and the rope
+  let cx = in_x - hole_b
+  let cy = in_y - hole_b
+  let rail_xa = printer_back - 1 mm
+  let rail_xb = printer_front - 19 mm
+  let rail_ya = -76 mm
+  let rail_yb = 84.5 mm
+
+  sketch plan on xy(foot_h) { outline = rect(box_w, lid_d) }
+  board = extrude(plan, mdf)
+  corner_holes = hole(board.top, at: [[-cx, -cy], [cx, -cy], [cx, cy], [-cx, cy]], d: mdf_d)
+  rail_holes = hole(board.top, at: [[rail_xa, rail_ya], [rail_xb, rail_ya], [rail_xa, rail_yb], [rail_xb, rail_yb]], d: mdf_d)
+
+  // why: a 4-5 mm rope through these two holes ties the booth to the table, because a tall box tips over easily
+  tether_holes = hole(board.top, at: [[-20 mm, 50 mm], [20 mm, 50 mm]], d: 6 mm)
+
+  // Pear-wood foil on the outside and on the edges; the inside stays bare MDF
+  color board.bottom "#a9683c"
+  color board.side(outline) "#a9683c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Inner corners at the bottom and at the top
+  frame low_a = place(origin: [-in_x, -in_y, low], z: [0, 0, 1], x: [1, 0, 0])
+  frame low_b = place(origin: [in_x, -in_y, low], z: [0, 0, 1], x: [0, 1, 0])
+  frame low_c = place(origin: [in_x, in_y, low], z: [0, 0, 1], x: [-1, 0, 0])
+  frame low_d = place(origin: [-in_x, in_y, low], z: [0, 0, 1], x: [0, -1, 0])
+  frame high_a = place(origin: [-in_x, -in_y, high], z: [0, 0, -1], x: [0, 1, 0])
+  frame high_b = place(origin: [in_x, -in_y, high], z: [0, 0, -1], x: [-1, 0, 0])
+  frame high_c = place(origin: [in_x, in_y, high], z: [0, 0, -1], x: [0, -1, 0])
+  frame high_d = place(origin: [-in_x, in_y, high], z: [0, 0, -1], x: [1, 0, 0])
+  frame mid_a = place(origin: [-in_x, -in_y, low + hole_mid - hole_c], z: [0, 0, 1], x: [1, 0, 0])
+  frame mid_b = place(origin: [in_x, -in_y, low + hole_mid - hole_c], z: [0, 0, 1], x: [0, 1, 0])
+  frame foot_seats = axis(corner_holes, at: board.bottom)
+  frame rail_seats = axis(rail_holes, at: board.bottom)
+}

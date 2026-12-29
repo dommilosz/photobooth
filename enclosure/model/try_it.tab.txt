@@ -1,0 +1,1003 @@
+{
+ "title": "Try it",
+ "about": "The way of the sheet through the printer, loading paper, ink, tipping test",
+ "show": "world",
+ "format": "4.160",
+ "physics": 8,
+ "result": "simulated",
+ "place": "dining_table",
+ "design": {
+  "flexible": [
+   "photo",
+   "tray",
+   "inner_lid",
+   "strip_straps",
+   "canon_straps"
+  ],
+  "standIns": {
+   "jig": [],
+   "guide": [],
+   "stop": [],
+   "inner_lid": []
+  }
+ },
+ "joints": {
+  "paper_feed": {
+   "friction": "0.5 N",
+   "sound": "motor",
+   "start": "-119 mm"
+  },
+  "tray_slide": {
+   "friction": "2 N",
+   "sound": "plain"
+  }
+ },
+ "grips": {
+  "design": [
+   {
+    "kind": "palm",
+    "at": [
+     "base.box_w / 2",
+     "-20 mm",
+     "190 mm"
+    ],
+    "from": [
+     1,
+     0,
+     0
+    ],
+    "thumb": [
+     0,
+     -1,
+     0
+    ]
+   },
+   {
+    "kind": "palm",
+    "at": [
+     "-base.box_w / 2",
+     "-20 mm",
+     "190 mm"
+    ],
+    "from": [
+     -1,
+     0,
+     0
+    ],
+    "thumb": [
+     0,
+     -1,
+     0
+    ]
+   }
+  ],
+  "tray": {
+   "kind": "pinch",
+   "at": [
+    "paper_tray.length - 14 mm",
+    0,
+    "9 mm"
+   ],
+   "from": [
+    1,
+    0,
+    0.2
+   ],
+   "thumb": [
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "props": {
+  "paper_stack": {
+   "at": [
+    "250 mm",
+    "-205 mm",
+    0
+   ],
+   "opacity": 0,
+   "shapes": [
+    {
+     "box": [
+      "148 mm",
+      "100 mm",
+      "4.4 mm"
+     ],
+     "color": "#fbf8ef",
+     "ghost": true
+    }
+   ]
+  },
+  "mug": {
+   "model": "mug",
+   "at": [
+    "-345 mm",
+    "90 mm",
+    0
+   ],
+   "turn": [
+    0,
+    0,
+    "200 deg"
+   ]
+  },
+  "old_print": {
+   "at": [
+    "-330 mm",
+    "-90 mm",
+    "1 mm"
+   ],
+   "turn": [
+    0,
+    0,
+    "-20 deg"
+   ],
+   "mass": "6 g",
+   "material": "Photo paper",
+   "shapes": [
+    {
+     "box": [
+      "148 mm",
+      "100 mm",
+      "1 mm"
+     ],
+     "color": "#f4f2ec"
+    },
+    {
+     "box": [
+      "138 mm",
+      "90 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      0,
+      0,
+      "0.5 mm"
+     ],
+     "color": "#6f8fae",
+     "finish": "gloss"
+    },
+    {
+     "cylinder": [
+      "34 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      "-20 mm",
+      "8 mm",
+      "0.8 mm"
+     ],
+     "color": "#e7c3a0"
+    },
+    {
+     "cylinder": [
+      "34 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      "24 mm",
+      "4 mm",
+      "0.8 mm"
+     ],
+     "color": "#c98f6b"
+    }
+   ]
+  },
+  "new_print": {
+   "at": [
+    "143.4 mm",
+    "15.5 mm",
+    "84.9 mm"
+   ],
+   "turn": [
+    0,
+    "-7.2 deg",
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "148 mm",
+      "100 mm",
+      "1 mm"
+     ],
+     "color": "#f4f2ec",
+     "ghost": true
+    },
+    {
+     "box": [
+      "138 mm",
+      "90 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      0,
+      0,
+      "0.5 mm"
+     ],
+     "color": "#6f8fae",
+     "finish": "gloss",
+     "ghost": true
+    },
+    {
+     "cylinder": [
+      "34 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      "-20 mm",
+      "8 mm",
+      "0.8 mm"
+     ],
+     "color": "#e7c3a0",
+     "ghost": true
+    },
+    {
+     "cylinder": [
+      "34 mm",
+      "0.4 mm"
+     ],
+     "at": [
+      "24 mm",
+      "4 mm",
+      "0.8 mm"
+     ],
+     "color": "#c98f6b",
+     "ghost": true
+    }
+   ],
+   "opacity": 0
+  }
+ },
+ "camera": {
+  "from": [
+   "36 deg",
+   "11 deg"
+  ],
+  "at": [
+   "40 mm",
+   0,
+   "190 mm"
+  ],
+  "span": "920 mm"
+ },
+ "scenes": [
+  {
+   "title": "Photo",
+   "duration": "17.6 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "inputs": [
+    "base.printer_d >= 120 mm",
+    "base.stand >= 30 mm"
+   ],
+   "camera": {
+    "from": [
+     "12 deg",
+     "15 deg"
+    ],
+    "at": [
+     "24 mm",
+     0,
+     "118 mm"
+    ],
+    "span": "600 mm"
+   },
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "jig",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "guide",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "ins_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "scr_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "new_print",
+     "shift": [
+      "-119 mm",
+      0,
+      "-15 mm"
+     ]
+    },
+    {
+     "t": "0.4 s",
+     "for": "0.15 s",
+     "change": "camera",
+     "glow": 1,
+     "button": "Take a photo"
+    },
+    {
+     "t": "0.7 s",
+     "for": "0.3 s",
+     "change": "camera",
+     "glow": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "board_front",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "screen",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "camera",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "lamp_board",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "pi_box",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "ins_front",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "ins_old",
+     "opacity": 0
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "tunnel",
+     "opacity": 0.3
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "trim_left",
+     "opacity": 0.3
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "pocket",
+     "opacity": 0.3
+    },
+    {
+     "t": "1.1 s",
+     "for": "0.6 s",
+     "change": "printer",
+     "opacity": 0.3
+    },
+    {
+     "t": "2.2 s",
+     "for": "2.2 s",
+     "drive": "paper_feed",
+     "to": "115 mm",
+     "most": "20 N",
+     "button": "Print"
+    },
+    {
+     "t": "4.7 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "36 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "6 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "115 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "7.3 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "36 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "8.6 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "115 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "9.9 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "36 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "11.2 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "115 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "12.5 s",
+     "for": "1.1 s",
+     "drive": "paper_feed",
+     "to": "36 mm",
+     "most": "20 N"
+    },
+    {
+     "t": "13.8 s",
+     "for": "0.3 s",
+     "change": "photo",
+     "opacity": 0
+    },
+    {
+     "t": "13.8 s",
+     "for": "0.3 s",
+     "change": "new_print",
+     "opacity": 1
+    },
+    {
+     "t": "14.1 s",
+     "for": "1.5 s",
+     "change": "new_print",
+     "shift": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": "4.6 s",
+     "for": "0.5 s",
+     "change": "photo",
+     "color": "#f2dc74"
+    },
+    {
+     "t": "7.2 s",
+     "for": "0.5 s",
+     "change": "photo",
+     "color": "#dd8a63"
+    },
+    {
+     "t": "9.8 s",
+     "for": "0.5 s",
+     "change": "photo",
+     "color": "#7f86a0"
+    },
+    {
+     "t": "12.4 s",
+     "for": "0.5 s",
+     "change": "photo",
+     "color": "#6f8fae"
+    }
+   ]
+  },
+  {
+   "title": "Load paper",
+   "duration": "11 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "camera": {
+    "from": [
+     "40 deg",
+     "30 deg"
+    ],
+    "at": [
+     "150 mm",
+     0,
+     "110 mm"
+    ],
+    "span": "640 mm"
+   },
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "jig",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "guide",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "ins_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "scr_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "photo",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.3 s",
+     "change": "paper_stack",
+     "opacity": 1
+    },
+    {
+     "t": "0.6 s",
+     "for": "1.4 s",
+     "drive": "tray_slide",
+     "to": "150 mm",
+     "grip": "tray",
+     "button": "Pull the tray out"
+    },
+    {
+     "t": "2.4 s",
+     "for": "0.8 s",
+     "change": "inner_lid",
+     "shift": [
+      "-20 mm",
+      0,
+      "60 mm"
+     ],
+     "opacity": 0,
+     "button": "Load paper"
+    },
+    {
+     "t": "3.3 s",
+     "for": "1.2 s",
+     "change": "paper_stack",
+     "shift": [
+      "-23 mm",
+      "220.5 mm",
+      "84 mm"
+     ]
+    },
+    {
+     "t": "4.6 s",
+     "for": "0.5 s",
+     "change": "paper_stack",
+     "shift": [
+      "-23 mm",
+      "220.5 mm",
+      "62 mm"
+     ]
+    },
+    {
+     "t": "5.2 s",
+     "for": "0.8 s",
+     "change": "paper_stack",
+     "shift": [
+      "26 mm",
+      "220.5 mm",
+      "59 mm"
+     ]
+    },
+    {
+     "t": "6.3 s",
+     "for": "0.8 s",
+     "change": "inner_lid",
+     "shift": [
+      0,
+      0,
+      0
+     ],
+     "opacity": 1
+    },
+    {
+     "t": "7.4 s",
+     "for": "0.05 s",
+     "change": "paper_stack",
+     "opacity": 0
+    },
+    {
+     "t": "7.6 s",
+     "for": "1.4 s",
+     "drive": "tray_slide",
+     "to": "0 mm",
+     "grip": "tray",
+     "button": "Push the tray in"
+    }
+   ]
+  },
+  {
+   "title": "Ink and inside",
+   "duration": "5 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "camera": {
+    "from": [
+     "158 deg",
+     "12 deg"
+    ],
+    "at": [
+     0,
+     0,
+     "190 mm"
+    ],
+    "span": "760 mm"
+   },
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "jig",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "guide",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "ins_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "scr_stop",
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "board_back",
+     "shift": [
+      0,
+      "260 mm",
+      0
+     ],
+     "opacity": 0,
+     "button": "Take the back off"
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "vent",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "ins_vent",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "fan",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "ins_fan",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "scr_fan",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "knobs",
+     "shift": [
+      0,
+      0,
+      "260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "scr_knobs",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "scr_vent",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.4 s",
+     "change": "wash_vent",
+     "shift": [
+      0,
+      0,
+      "-260 mm"
+     ],
+     "opacity": 0
+    }
+   ]
+  },
+  {
+   "title": "Does it tip over?",
+   "duration": "7 s",
+   "expect": [
+    "design may tip"
+   ],
+   "sliders": [
+    {
+     "name": "Force",
+     "id": "f",
+     "range": [
+      4,
+      40
+     ],
+     "value": 10,
+     "step": 1,
+     "unit": "N"
+    }
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "jig",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "guide",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "ins_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "scr_stop",
+     "opacity": 0
+    },
+    {
+     "t": "0.6 s",
+     "for": "1.2 s",
+     "push": [
+      "design",
+      0,
+      "-base.in_y - base.mdf",
+      "base.high - 8 mm"
+     ],
+     "force": [
+      0,
+      "f * 1 N",
+      0
+     ],
+     "button": "Push it"
+    },
+    {
+     "t": "4 s",
+     "for": "1.2 s",
+     "push": [
+      "design",
+      0,
+      "-base.lid_d / 2",
+      "base.high + 4 mm"
+     ],
+     "force": [
+      0,
+      "-f * 1 N",
+      0
+     ],
+     "button": "Pull it towards you"
+    }
+   ]
+  },
+  {
+   "title": "With the rope",
+   "duration": "5 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "camera": {
+    "from": [
+     "112 deg",
+     "9 deg"
+    ],
+    "at": [
+     0,
+     "40 mm",
+     "190 mm"
+    ],
+    "span": "900 mm"
+   },
+   "ropes": [
+    {
+     "path": [
+      [
+       "design",
+       0,
+       "50 mm",
+       "base.foot_h"
+      ],
+      [
+       0,
+       "190 mm",
+       "3 mm"
+      ],
+      [
+       0,
+       "200 mm",
+       "1 mm"
+      ]
+     ],
+     "color": "#3d6ea5",
+     "d": "5 mm"
+    }
+   ],
+   "sliders": [
+    {
+     "name": "Force",
+     "id": "f",
+     "range": [
+      4,
+      40
+     ],
+     "value": 25,
+     "step": 1,
+     "unit": "N"
+    }
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "jig",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "guide",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "ins_stop",
+     "opacity": 0
+    },
+    {
+     "t": 0,
+     "for": "0.05 s",
+     "change": "scr_stop",
+     "opacity": 0
+    },
+    {
+     "t": "0.6 s",
+     "for": "1.4 s",
+     "push": [
+      "design",
+      0,
+      "-base.lid_d / 2",
+      "base.high + 4 mm"
+     ],
+     "force": [
+      0,
+      "-f * 1 N",
+      0
+     ],
+     "button": "Pull it towards you"
+    }
+   ]
+  }
+ ]
+}

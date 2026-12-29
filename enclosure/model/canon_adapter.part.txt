@@ -1,0 +1,13 @@
+partdown 3
+part "Canon printer power supply, example" {
+  mass 310 g
+  color "#2a2b2d"
+  bought
+  designation ""
+
+  // rough: Canon does not publish the size of the CA-CP300 B adapter; this is the older CA-CP200 B of the same power, so check yours
+  sketch plan on xy { outline = rect(122 mm, 60 mm, corner: 6 mm) }
+  body = extrude(plan, 30.5 mm)
+  soft = chamfer(edges(body.top, body.sides), 2 mm)
+  frame seat = place(body.bottom, at: [0, 0])
+}

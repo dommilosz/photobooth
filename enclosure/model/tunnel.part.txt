@@ -1,0 +1,59 @@
+partdown 3
+part "Paper tunnel" {
+  material "PLA"
+  color "#2b2c2f"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  // rough: the paper slides out about 100-115 mm behind the printer, so it reaches up to 52 mm beyond the board
+  param out = 52 mm in 40..70 mm "How far the tunnel sticks out from the board"
+  let wall = 2.2 mm
+  let play = 0.3 mm
+  let t = 10 mm
+  let x_wall = -base.in_x
+  let tube_w = base.open_w - 2 * play
+  let tube_h = base.open_h - 2 * play
+  let in_w = tube_w - 2 * wall
+  let in_h = tube_h - 2 * wall
+
+  // The flange lies on the inside of the left board and is screwed to the frame through the cut slot
+  sketch flange_plan on yz(x_wall) { outline = rect(164 mm, 58 mm, center: [base.win_y, base.win_z], corner: 3 mm) }
+  flange = extrude(flange_plan, t)
+  // The sleeve runs through the frame and covers the paper outside the box
+  // why: its end is open, so the paper has nothing to run into even if it slides out further
+  sketch tube_plan on yz(x_wall) { outline = rect(tube_w, tube_h, center: [base.win_y, base.win_z], corner: 2.7 mm) }
+  tube = extrude(tube_plan, base.mdf + out, down: true)
+  // The top slopes down outwards
+  // why: the cover looks lighter, and nobody can put a cup or a phone on it
+  param end_h = 22 mm in 20..30 mm "Height of the mouth of the tunnel"
+  let x_frame = x_wall - base.mdf - 5 mm
+  let x_end = x_wall - base.mdf - out
+  let z_low = base.win_z - tube_h / 2
+  let z_top = base.win_z + tube_h / 2
+  let fall = (tube_h - end_h) / (x_frame - x_end)
+  sketch slope_plan on xz(-base.win_y) {
+    slope = polygon([[x_frame, z_top], [x_frame, z_top + 5 mm], [x_end - 2 mm, z_top + 5 mm], [x_end - 2 mm, z_low + end_h - 2 mm * fall]])
+  }
+  slope = cut(slope_plan, depth: tube_w + 2 mm, both: true)
+  sketch hollow_plan on xz(-base.win_y) {
+    hollow = polygon([[x_wall + t + 1 mm, z_low + wall], [x_wall + t + 1 mm, z_top - wall], [x_frame, z_top - wall], [x_end - 2 mm, z_low + end_h - wall - 2 mm * fall], [x_end - 2 mm, z_low + wall]])
+  }
+  hollow = cut(hollow_plan, depth: in_w, both: true)
+
+  // A funnel on the printer side catches the edge of the sheet even when it is curled
+  let g = in_h / 2
+  sketch funnel_plan on xz(-base.win_y) {
+    funnel = polygon([[x_wall + t + 1 mm, base.win_z - g - t - 1 mm], [x_wall + t + 1 mm, base.win_z + g + t + 1 mm], [x_wall, base.win_z + g], [x_wall, base.win_z - g]])
+  }
+  funnel = cut(funnel_plan, depth: in_w - 0.02 mm, both: true)
+
+  // Four M3 x 8 screws with their heads sunk in the flange
+  screws = hole(flange.right, at: [[base.win_y - base.clip_y, base.win_z - base.clip_z], [base.win_y + base.clip_y, base.win_z - base.clip_z], [base.win_y + base.clip_y, base.win_z + base.clip_z], [base.win_y - base.clip_y, base.win_z + base.clip_z]], d: base.screw_d, counterbore_d: base.head_d, counterbore_depth: t - 3 mm)
+  soft_slope = fillet(edges(slope, tube.sides, convex), 2.4 mm)
+  soft_end = chamfer(edges(tube.end, tube.sides + slope + soft_slope), 0.7 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame heads = axis(screws, at: flange.right)
+  frame print_bed = place(flange.right, at: [0, 0])
+}

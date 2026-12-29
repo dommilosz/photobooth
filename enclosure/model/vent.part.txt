@@ -1,0 +1,40 @@
+partdown 3
+part "Fan grille" {
+  material "PLA"
+  color "#2b2c2f"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param t = 3 mm in 2.4..5 mm "Grille thickness"
+  // A 60 x 60 mm fan has its holes 50 mm apart
+  let fan = 25 mm
+  let boss_h = 9 mm
+
+  // Lies on the inside of the board over the 60 mm hole; the fan sits behind it
+  sketch plan on xy {
+    body = rect(62 mm, 62 mm, corner: 5 mm)
+    ears = slot(from: [-39 mm, 0], to: [39 mm, 0], width: 14 mm)
+    outline = body + ears
+  }
+  plate = extrude(plan, t)
+  // why: 6.6 mm openings keep fingers out of the fan
+  sketch mesh_plan on plate.top { mesh = repeat(turn(ngon(6, across: 6.6 mm), 30 deg), at: spread(circle(d: 56 mm), step: 8.4 mm, margin: 3.8 mm, stagger: true)) }
+  mesh = cut(mesh_plan)
+
+  // Posts: four for the fan, two for the screws through the board
+  sketch bosses_plan on plate.top {
+    fans = repeat(circle(d: 9 mm), at: [[-fan, -fan], [fan, -fan], [fan, fan], [-fan, fan]])
+    ears = repeat(circle(d: 10 mm), at: [[-39 mm, 0], [39 mm, 0]])
+    all = fans + ears
+  }
+  bosses = extrude(bosses_plan, boss_h - t)
+  fan_seats = hole(bosses.top, at: [[-fan, -fan], [fan, -fan], [fan, fan], [-fan, fan]], d: base.insert_d, depth: base.insert_l)
+  wall_seats = hole(plate.bottom, at: [[-39 mm, 0], [39 mm, 0]], d: base.insert_d, depth: base.insert_l)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame mouths = axis(wall_seats, at: plate.bottom)
+  frame fan_mouths = axis(fan_seats, at: bosses.top)
+  frame fan_seat = place(origin: [0, 0, boss_h], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.bottom, at: [0, 0])
+}

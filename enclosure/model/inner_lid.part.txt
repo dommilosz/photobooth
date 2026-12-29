@@ -1,0 +1,17 @@
+partdown 3
+part "Inner cover of the paper tray" {
+  mass 10 g
+  color "#e9ecf5"
+  bought
+  designation ""
+
+  // rough: length and width read from a photo; it clicks shut over the paper
+  let long = 108.5 mm
+  sketch plan on xy { outline = rect(long, 108 mm, center: [long / 2 + 0.2 mm, 0], corner: 2 mm) }
+  plate = extrude(plan, 3.4 mm)
+  // Clear plate that shows the paper
+  sketch view_plan on plate.top { view = rect(long - 8 mm, 99 mm, center: [long / 2 + 0.2 mm, 0]) }
+  view = cut(view_plan, depth: 0.4 mm)
+  color view.floor "#fbf8ef"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
