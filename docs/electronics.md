@@ -13,7 +13,7 @@ Where each cable runs inside the box is on page 6 of the
 | From | To | Cable | Notes |
 | --- | --- | --- | --- |
 | Wall socket | power strip | its own 230 V cord | The only cable that leaves the box |
-| USB-C supply, 5 V 3 A | Raspberry Pi 4B, USB-C | fixed to the supply | The Pi 4 needs [at least 3 A](https://pip-assets.raspberrypi.com/categories/545-raspberry-pi-4-model-b/documents/RP-008344-DS-2-raspberry-pi-4-product-brief.pdf) |
+| [27 W USB-C supply](https://www.raspberrypi.com/products/27w-power-supply/), 5.1 V 5 A | Raspberry Pi 5, USB-C | fixed to the supply | A weaker one leaves too little for the screen and the webcam, see [Power and heat](#power-and-heat) |
 | Raspberry Pi, the micro-HDMI port next to USB-C | screen | micro-HDMI to HDMI, 0.5 to 1 m | |
 | Raspberry Pi, USB | screen | USB, 0.5 m | Power and touch in one cable |
 | Raspberry Pi, USB | webcam | its own | |
@@ -26,15 +26,29 @@ Where each cable runs inside the box is on page 6 of the
 
 Label the 24 V plug of the printer and the plug of the lamp supply. If they get swapped, the lamp controller can burn.
 
-## USB power
+## Power and heat
 
-All four USB ports are in use, and a Raspberry Pi 4 gives them
-[1.2 A in total](https://techsparx.com/linux-sbc/raspberry-pi/pi4-usb-power-limit.html). A 7-inch screen alone takes
-[about 0.5 A](https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)), the webcam and the Pico take some more, and the
-printer has its own supply. That leaves nothing for another USB device, unless you add a hub with its own supply.
+All four USB ports are in use. A Raspberry Pi 5 gives them
+[600 mA in total](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf),
+and 1.6 A once its supply has agreed to give 5 A, as the 27 W supply does. A 7-inch screen alone takes
+[about 0.5 A](https://www.waveshare.com/wiki/7inch_HDMI_LCD_(C)), the webcam and the Pico take some more, and the printer has its
+own supply. So with a common 3 A supply the screen can flicker or the webcam can drop out. Another USB device needs a hub with its
+own supply.
 
-`vcgencmd get_throttled` answers `throttled=0x0` when the power was good since the start. Any other number means that
-the voltage dropped or the Pi got too hot: change the supply or its cable first.
+The Pi 5 needs cooling in the closed box. Without any it runs at
+[about 65 °C when idle and above 85 °C under load](https://www.raspberrypi.com/news/heating-and-cooling-raspberry-pi-5/), and
+from 80 °C on it slows down. The box itself stays as it is, because for the same work a Pi 5
+[uses less power than a Pi 4](https://www.raspberrypi.com/news/introducing-raspberry-pi-5/). Put the [Active Cooler](https://www.raspberrypi.com/products/active-cooler/) on it. It is pressed
+into two holes of the board and plugs into the fan socket next to the USB ports. By the numbers it fits into the
+[printed mount](../enclosure/fusion/README.md): the cooler is 13.7 mm high, and the mount leaves 18.4 mm above the board. Nobody
+has tried it yet.
+
+**Settings → System** in the booth shows the temperature, and whether the supply is strong enough. Over SSH,
+`vcgencmd get_throttled` answers `throttled=0x0` when both were good since the start.
+
+A Pi 5 keeps the time without a network when its [battery](https://www.raspberrypi.com/products/rtc-battery/) is plugged in. It is
+only worth it at places without Wi-Fi, where the date on the prints would be wrong otherwise. You can also type the date into
+**Settings → Event**.
 
 ## Screen
 
@@ -57,11 +71,11 @@ and has not been tried on this screen:
 video=HDMI-A-1:1024x600M@60D
 ```
 
-For a screen with another resolution, also change `display.width` and `display.height` in `config/local.yaml`.
+The booth finds the HDMI output by itself and fits its screens to other resolutions.
 
 ## Webcam
 
-Any USB webcam that Linux knows without a driver and that sends MJPEG, best with 1920 × 1080. The
+Any USB webcam that Linux knows without a driver and that sends MJPEG, best with 1920 × 1080 at 30 pictures per second. The
 [printed holder](../enclosure/fusion/README.md) has a box 41.5 mm wide, 40 mm high and 33 mm deep, open at the back and
 at the bottom, and a 21 mm hole for the lens. A longer camera sticks out at the back, which is fine.
 
@@ -116,8 +130,8 @@ The [enclosure](../enclosure/README.md) has a place for a 60 × 60 × 15 mm fan 
 outwards.
 
 - With a 12 V lamp supply, take a 12 V fan and a DC splitter. The supply has to be strong enough for both.
-- With another voltage, take a fan of that voltage, or a 5 V fan on the 5 V pins of the Raspberry Pi (physical pins 4
-  for plus and 6 for minus).
+- With another voltage, take a fan of that voltage, or a small 5 V fan on the 5 V pins of the Raspberry Pi (physical pins 4
+  for plus and 6 for minus). The fan socket of the Pi 5 belongs to the cooler.
 
 ## 230 V
 

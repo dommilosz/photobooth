@@ -9,6 +9,7 @@ Put your settings in `config/local.yaml`, so that `git pull` does not touch them
 - Use a **3.3 V relay module** or **logic-level MOSFET** — never connect 12 V to the Pi.
 - Default GPIO: **BCM 17** (physical pin 11).
 - Pi GPIO → module IN, Pi GND → module GND.
+- On a Raspberry Pi 5 this needs the package `python3-lgpio`, which `scripts/install.sh` installs.
 - 12 V PSU → lamp → switched output → 12 V GND.
 
 ```yaml
@@ -53,12 +54,14 @@ for the next photo.
 
 ```yaml
 flash:
-  warmup_ms: 100     # lamp on before the shutter
-  duration_ms: 3000
+  warmup_ms: 300       # shortest and
+  settle_max_ms: 1500  # longest time between the lamp and the photo
   safety_ms: 5000
 ```
 
-The lamp goes off right after the photo. If a photo hangs, it goes off after the longer of
-`duration_ms` and `safety_ms`.
+The lamp comes on in the last second of the countdown. The webcam needs a moment to get used to the light, so the booth watches
+the picture and takes the photo as soon as the brightness no longer changes. The lamp goes off right after the photo. If a photo
+hangs, it goes off after `safety_ms`.
 
-Test it from Settings: **Test flash (1s)**.
+**Settings → Photos → Switch on for 2 s** tests the lamp. A lamp on a serial controller also has a setting for its brightness
+there, the same as `power` in the file.

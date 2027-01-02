@@ -38,7 +38,7 @@ screen back plate is a long bridge. Switch supports on for that part if your pri
 | camera-and-lamp-holder | Ø100 × 36 | 31 g | Outside. Print it in white: its front is only 1 mm thick and spreads the light of the lamp. |
 | lamp-plate | Ø93 × 3.5 | 6 g | Carries the LEDs, inside the holder |
 | lamp-controller-holder | 78 × 75 × 10 | 15 g | Inside. The controller board slides in from below. |
-| raspberry-pi-mount | 50 × 87 × 68 | 56 g | Inside. Holds the Raspberry Pi upright, USB ports down, with a place for a 30 mm fan. |
+| raspberry-pi-mount | 50 × 87 × 68 | 56 g | Inside. Holds the Raspberry Pi upright, USB ports down, with a place for a 30 mm fan. Made for a Pi 4; a [Pi 5 with its Active Cooler](#raspberry-pi-5) fits by the numbers. |
 
 ## Putting them on the front board
 
@@ -75,3 +75,17 @@ hole. The 5.7 mm inserts of the rest of the enclosure are too long for them.
    with the lamp controller holder and the Raspberry Pi mount under them. The last two go into holes 12 and 11.
 7. Screw the Raspberry Pi into its mount, USB ports down. The holes in the opposite wall are there for the screwdriver.
    Slide the lamp controller into its rails from below.
+
+## Raspberry Pi 5
+
+The mount was drawn for a Raspberry Pi 4. A [Pi 5](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf) has the
+same size and the same four holes, and only its USB and Ethernet sockets changed places. Measured in `stl/raspberry-pi-mount.stl`:
+
+- The screw pads are 58 × 49 mm apart, as on the Pi 5.
+- There are 18.4 mm between the board and the wall over its parts. The
+  [Active Cooler](https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-mechanical-drawing.pdf) is 13.7 mm high, which
+  leaves about 4.7 mm for its air. The round opening in that wall is over the processor. Leave it free.
+- The opening at the side is 49 mm long and covers USB-C and both micro-HDMI sockets. The end with the USB sockets is open.
+
+Put the cooler on before the board goes into the mount, and plug its cable into the socket next to the USB ports. Nobody has tried
+this with real parts yet.

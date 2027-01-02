@@ -9,7 +9,7 @@ in the box.
 
 | Part of the booth | In the repository | Missing |
 | --- | --- | --- |
-| Program on the Raspberry Pi | all of it, with installer, tests and four print templates | the template `strip_3_hb` of the author's booth; any of the four others does its job |
+| Program on the Raspberry Pi | all of it, with installer, tests and [14 print designs](templates.md) | the design `strip_3_hb` of the author's booth; any of the others does its job |
 | Settings | defaults and an [example](../config/local.example.yaml) | the settings of the author's booth: link to the cloud, PIN, lamp port |
 | Printer driver | [installer](printer-setup.md) for the SELPHY CP1500 | |
 | Lamp controller | a [replacement circuit](electronics.md#a-simple-replacement) and a [reference program](../firmware/lamp-controller/README.md) | schematic, board files, values and program of the original |
@@ -31,8 +31,8 @@ enclosure with the printer mounts exists only as a model.
 1. Write **Raspberry Pi OS Lite (64-bit)** to the card with
    [Raspberry Pi Imager](https://www.raspberrypi.com/documentation/computers/imager.html). In its customisation step set a user
    name, a password, your Wi-Fi and SSH. The scripts were written for Debian 12 (bookworm) and 13 (trixie).
-2. Connect the screen, the webcam, the lamp controller and the printer as in [electronics.md](electronics.md#connections), all of
-   it loose on the table.
+2. Press the cooler onto the Raspberry Pi 5 and plug it into the fan socket. Connect the screen, the webcam, the lamp controller
+   and the printer as in [electronics.md](electronics.md#connections), all of it loose on the table.
 3. Sign in over SSH and install the booth:
 
    ```bash
@@ -52,15 +52,18 @@ enclosure with the printer mounts exists only as a model.
 
    ```bash
    cp config/local.example.yaml config/local.yaml
-   nano config/local.yaml               # lamp port, PIN, name of the event
+   nano config/local.yaml               # lamp port, PIN; the rest is easier on the screen
    ```
 
-7. Restart the Pi once (`sudo reboot`), then start the booth and take a test photo:
+7. Restart the Pi once (`sudo reboot`), then start the booth:
 
    ```bash
    sudo systemctl enable --now photobooth
    journalctl -u photobooth -f
    ```
+
+8. Tap the cog on its start screen. Set the name of the event, the language and your PIN, test the lamp and print the
+   [test page](printer-setup.md#where-the-picture-sits-on-the-paper).
 
 ## 3. Build the box
 
@@ -71,8 +74,9 @@ enclosure with the printer mounts exists only as a model.
 
 ## 4. Before the first guests
 
-1. Set up the upload if you want it: [nextcloud-setup.md](nextcloud-setup.md).
-2. Design your own strip: [templates.md](templates.md).
-3. Have someone who knows electrical work look at the finished booth. The [safety section](../enclosure/README.md#safety) says what
+1. Read [using-the-booth.md](using-the-booth.md): what guests see, the settings, and what to do when the printer stops.
+2. Set up the upload if you want it: [nextcloud-setup.md](nextcloud-setup.md).
+3. Make a design of your own if you like: [templates.md](templates.md).
+4. Have someone who knows electrical work look at the finished booth. The [safety section](../enclosure/README.md#safety) says what
    to look at.
-4. Go through the [checklist](hardware-checklist.md).
+5. Go through the [checklist](hardware-checklist.md).

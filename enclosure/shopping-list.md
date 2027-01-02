@@ -10,9 +10,11 @@ to fit.
 
 | Pieces | Part | What matters |
 | --- | --- | --- |
-| 1 | Raspberry Pi 4 Model B | Any memory size |
+| 1 | Raspberry Pi 5 | Any memory size. The program needs less than 400 MB. |
+| 1 | [Raspberry Pi Active Cooler](https://www.raspberrypi.com/products/active-cooler/) | Or another cooler up to 15 mm high with a fan, see [docs/electronics.md](../docs/electronics.md#power-and-heat) |
 | 1 | microSD card, 16 GB or more | The booth keeps every photo and print on it |
-| 1 | USB-C supply, 5 V 3 A | |
+| 1 | [Raspberry Pi 27 W USB-C supply](https://www.raspberrypi.com/products/27w-power-supply/), 5.1 V 5 A | A 3 A supply is too weak for the screen and the webcam. It is at most [53 × 53 × 37 mm](https://datasheets.raspberrypi.com/power-supply/27w-usb-c-power-supply-product-brief.pdf) without its plug and fits on an outer socket of the power strip. |
+| 1 | [RTC battery](https://www.raspberrypi.com/products/rtc-battery/) for the Raspberry Pi 5 | Optional. Keeps the date right at places without Wi-Fi. |
 | 1 | 7-inch HDMI screen, 1024 × 600, USB touch | Screw holes 157 × 114 mm apart, outline below 180 × 128 mm |
 | 1 | USB webcam, MJPEG, 1920 × 1080 | At most 41.5 mm wide where it goes into its holder |
 | 1 | LED lamp, a disc up to Ø93 mm or pieces of LED strip, with its DC supply | At most 24 V. Needs room for the camera in the middle. |

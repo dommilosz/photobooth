@@ -65,7 +65,7 @@ echo 'D 0' > "$LAMP"                          # lamp off
 ```
 
 Then put that name into `flash.serial_port`, as in
-[config/local.example.yaml](../../config/local.example.yaml), and press **Test flash (1s)** in Settings.
+[config/local.example.yaml](../../config/local.example.yaml), and tap **Settings → Photos → Switch on for 2 s**.
 
 ## Commands
 
