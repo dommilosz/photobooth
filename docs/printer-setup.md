@@ -10,7 +10,8 @@ cd /opt/photobooth
 
 It downloads Gutenprint 5.3.5, checks it, compiles it and puts it in the place of the package. It also
 tells `ipp-usb` to leave the printer alone, because otherwise that service keeps the USB port to itself.
-You can run both install scripts again later, in any order.
+You can run both install scripts again later, in any order. If your CP1500 already prints with another driver, keep what
+you have.
 
 Then connect the printer by USB and switch it on.
 
