@@ -1,66 +1,68 @@
+"""Camera for trying the booth without one: drawn guests who sway a little."""
+
 from __future__ import annotations
 
-import logging
+import math
+import threading
 import time
 from pathlib import Path
-from typing import Callable, Optional
 
+import cv2
 import numpy as np
 
-from photobooth.backends.camera import CameraBackend
+from photobooth.backends.camera import CameraBackend, FrameCallback, save_photo
+from photobooth.sample_photo import sample_photos
 
-log = logging.getLogger(__name__)
+_SECONDS_PER_PICTURE = 6
 
 
 class MockCamera(CameraBackend):
     def __init__(self, cfg: dict) -> None:
-        self._mirror = bool(cfg.get("camera", {}).get("mirror", True))
-        self._mirror_still = bool(cfg.get("camera", {}).get("mirror_still", self._mirror))
-        self._callback: Optional[Callable[[np.ndarray], None]] = None
-        self._running = False
-        self._t0 = time.time()
-        self._preview_size = tuple(cfg.get("camera", {}).get("preview_size", [480, 360]))
+        cam = cfg.get("camera", {})
+        self._interval = 1.0 / max(1, int(cam.get("preview_fps", 30)))
+        self._callback: FrameCallback | None = None
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._started_at = time.monotonic()
+        self._pictures = [cv2.cvtColor(p, cv2.COLOR_RGB2BGR) for p in sample_photos()]
 
-    def start_preview(self) -> None:
-        self._running = True
-        self._t0 = time.time()
+    def start(self) -> None:
+        if self._thread is None:
+            self._stop.clear()
+            self._thread = threading.Thread(target=self._run, name="mock camera", daemon=True)
+            self._thread.start()
 
     def stop(self) -> None:
-        self._running = False
+        thread, self._thread = self._thread, None
+        if thread is not None:
+            self._stop.set()
+            thread.join(timeout=5)
 
-    def set_mirror(self, enabled: bool) -> None:
-        self._mirror = enabled
-
-    def set_frame_callback(self, callback: Callable[[np.ndarray], None]) -> None:
+    def set_frame_callback(self, callback: FrameCallback | None) -> None:
         self._callback = callback
 
-    def pump_frame(self) -> None:
-        if not self._running or not self._callback:
-            return
-        w, h = self._preview_size
-        t = time.time() - self._t0
-        yy = np.linspace(0, 1, h, dtype=np.float32)[:, None]
-        frame = np.empty((h, w, 3), dtype=np.uint8)
-        frame[:, :, 0] = (128 + 127 * np.sin(t + yy * 6)).astype(np.uint8)
-        frame[:, :, 1] = (128 + 127 * np.sin(t * 1.3 + yy * 4)).astype(np.uint8)
-        frame[:, :, 2] = (128 + 127 * np.cos(t * 0.7 + yy * 3)).astype(np.uint8)
-        if self._mirror:
-            frame = frame[:, ::-1, :].copy()
-        self._callback(frame)
+    def set_mirror(self, enabled: bool) -> None:
+        """The drawings look the same either way."""
 
-    def capture_still(self, path: str) -> bool:
-        w, h = (1920, 1080)
-        frame = np.zeros((h, w, 3), dtype=np.uint8)
-        frame[:, :] = (40, 80, 160)
-        if self._mirror_still:
-            frame = frame[:, ::-1, :]
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        import cv2
+    def is_ready(self) -> bool:
+        return self._thread is not None
 
-        return cv2.imwrite(path, frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    def take_photo(self, path: Path) -> np.ndarray:
+        frame = cv2.resize(self._frame(), (1920, 1080))
+        save_photo(path, frame)
+        return cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
-    def prepare_still(self) -> None:
-        return
+    def _run(self) -> None:
+        while not self._stop.wait(self._interval):
+            callback = self._callback
+            if callback is not None:
+                callback(self._frame())
 
-    def resume_preview(self) -> None:
-        return
+    def _frame(self) -> np.ndarray:
+        t = time.monotonic() - self._started_at
+        picture = self._pictures[int(t / _SECONDS_PER_PICTURE) % len(self._pictures)]
+        h, w = picture.shape[:2]
+        x = w * (0.04 + 0.03 * math.sin(t * 1.1))
+        y = h * (0.04 + 0.03 * math.sin(t * 1.7))
+        part = picture[round(y) : round(y + h * 0.92), round(x) : round(x + w * 0.92)]
+        return cv2.resize(part, (960, 540), interpolation=cv2.INTER_LINEAR)

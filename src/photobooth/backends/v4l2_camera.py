@@ -1,313 +1,322 @@
+"""USB webcam.
+
+The camera sends one stream in the size of the photos all the time. A compressed frame
+(MJPEG) costs next to nothing to receive, and a small picture for the screen can be
+decoded from it several times faster than the full one. A photo is simply the next frame
+of that stream, so the shutter does not have to wait for the camera to change its mode.
+"""
+
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import threading
 import time
+from collections import deque
 from pathlib import Path
-from typing import Callable, Optional
 
-import cv2
-import numpy as np
+# A camera that went silent must not block the thread for the default 10 s.
+os.environ.setdefault("OPENCV_VIDEOIO_V4L_SELECT_TIMEOUT", "2")
 
-from photobooth.backends.camera import CameraBackend
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+
+from photobooth.backends.camera import (  # noqa: E402
+    CameraBackend,
+    CameraError,
+    FrameCallback,
+    save_photo,
+)
 
 log = logging.getLogger(__name__)
 
 _READY_WINDOW_S = 3.0  # no frame for this long means "camera not available"
 _REOPEN_DELAY_S = 2.0
-_STOP_TIMEOUT_S = 12.0  # OpenCV gives up on a silent V4L2 device after 10 s
+_PHOTO_TIMEOUT_S = 4.0
+_MAX_BAD_READS = 5
+_PREVIEW_WIDTH = 900  # the preview is decoded at the smallest size that is this wide
+_SYSFS = Path("/sys/class/video4linux")
+# Video nodes of a Raspberry Pi that are not cameras, or not ready to use with OpenCV.
+_NOT_CAMERAS = ("pispbe", "rpi-hevc", "bcm2835-codec", "bcm2835-isp", "rp1-cfe", "unicam")
+_MJPG = cv2.VideoWriter_fourcc(*"MJPG")
 
 
 def list_video_devices() -> list[str | int]:
-    """Return candidate V4L2 device paths (preferred) or indices."""
-    paths = sorted(Path("/dev").glob("video*"), key=lambda p: (len(p.name), p.name))
-    if paths:
-        return [str(p) for p in paths]
-    return list(range(0, 6))
+    """Possible cameras, USB webcams first."""
+    found = []
+    for path in Path("/dev").glob("video*"):
+        node = _SYSFS / path.name
+        name = _read(node / "name")
+        if name.startswith(_NOT_CAMERAS):
+            continue
+        usb = (node / "device" / "driver").resolve().name == "uvcvideo"
+        # A webcam also has a node for metadata, with index 1. It never sends pictures.
+        index = _read(node / "index") or "0"
+        found.append((not usb, index != "0", len(path.name), str(path)))
+    if found:
+        return [entry[-1] for entry in sorted(found)]
+    return list(range(4)) if sys.platform == "win32" else []
 
 
-def _fourcc_code(name: str) -> int:
-    name = (name or "MJPG")[:4].ljust(4)
-    return cv2.VideoWriter_fourcc(*name)
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+class _PhotoRequest:
+    def __init__(self) -> None:
+        self.asked_at = time.monotonic()
+        self.done = threading.Event()
+        self.data: np.ndarray | None = None  # compressed bytes or a picture
 
 
 class V4l2Camera(CameraBackend):
     def __init__(self, cfg: dict) -> None:
         cam = cfg.get("camera", {})
-        self._device_cfg = cam.get("device", "auto")
-        self._fourcc = str(cam.get("fourcc", "MJPG") or "").strip()
-        self._preview_size = tuple(cam.get("preview_size", [640, 480]))
-        self._still_size = tuple(cam.get("still_size", [1920, 1080]))
+        self._device = cam.get("device", "auto")
+        self._fourcc = str(cam.get("fourcc") or "MJPG").strip().upper()
+        self._size = tuple(cam.get("still_size", [1920, 1080]))
         self._mirror = bool(cam.get("mirror", True))
-        self._mirror_still = bool(cam.get("mirror_still", self._mirror))
-        self._preview_fps = max(1, int(cam.get("preview_fps", 12)))
-        self._still_warmup_frames = max(1, int(cam.get("still_warmup_frames", 3)))
-        self._opened_device: str | int | None = None
-        self._opened_fourcc: str = self._fourcc or "MJPG"
-        self._still_cap: Optional[cv2.VideoCapture] = None
-        self._callback: Optional[Callable[[np.ndarray], None]] = None
-        # Guards the preview thread and the still handle; the device has one user at a time.
-        self._lock = threading.Lock()
-        self._thread: Optional[threading.Thread] = None
+        # None: the photos are like the picture on the screen.
+        self._mirror_still: bool | None = cam.get("mirror_still")
+        self._interval = 1.0 / max(1, int(cam.get("preview_fps", 30)))
+        self._worked: tuple[str | int, int] | None = None  # device and format to try first
+        self._callback: FrameCallback | None = None
+        self._thread: threading.Thread | None = None
         self._stop = threading.Event()
-        self._preview_wanted = False
         self._last_frame_at = float("-inf")
+        self._request: _PhotoRequest | None = None
+        self._request_lock = threading.Lock()
+        self._brightness: deque[float] = deque(maxlen=5)
+        self._measuring = False
+        self._new_preview = threading.Condition()
 
-    def _device_candidates(self) -> list[str | int]:
-        raw = self._device_cfg
-        if raw in (None, "", "auto"):
-            return list_video_devices()
-        if isinstance(raw, str) and raw.startswith("/dev/"):
-            rest = [d for d in list_video_devices() if d != raw]
-            return [raw, *rest]
-        try:
-            idx = int(raw)
-        except (TypeError, ValueError):
-            log.warning("Invalid camera.device=%r, probing auto", raw)
-            return list_video_devices()
-        rest = [d for d in list_video_devices() if d != idx and d != f"/dev/video{idx}"]
-        return [idx, *rest]
+    # --- what the booth uses ---------------------------------------------------
 
-    def _fourcc_candidates(self) -> list[str]:
-        preferred = self._fourcc.upper() if self._fourcc else "MJPG"
-        out: list[str] = []
-        for code in (preferred, "MJPG", "YUYV", "YUY2", ""):
-            if code not in out:
-                out.append(code)
-        return out
+    def start(self) -> None:
+        """Start the camera thread. It keeps trying until a camera shows up."""
+        if self._thread is None:
+            self._stop.clear()
+            self._thread = threading.Thread(target=self._run, name="camera", daemon=True)
+            self._thread.start()
 
-    def _try_open(
-        self,
-        device: str | int,
-        fourcc: str,
-        size: tuple[int, int],
-        *,
-        verify_frame: bool = True,
-    ) -> Optional[cv2.VideoCapture]:
-        api = cv2.CAP_DSHOW if _is_windows() else cv2.CAP_V4L2
-        cap = cv2.VideoCapture(device, api)
-        if not cap.isOpened():
-            cap.release()
-            return None
-        if fourcc:
-            cap.set(cv2.CAP_PROP_FOURCC, _fourcc_code(fourcc))
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
-        try:
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        except Exception:
-            pass
-        if verify_frame:
-            ok, frame = cap.read()
-            if not ok or frame is None or getattr(frame, "size", 0) == 0:
-                # Many Pi USB cams expose /dev/video0 as metadata-only.
-                cap.release()
-                return None
-        return cap
-
-    def _open(self, size: tuple[int, int] | None = None) -> cv2.VideoCapture:
-        size = size or self._preview_size
-        devices = self._device_candidates()
-        fourccs = self._fourcc_candidates()
-        log.debug("Camera probe devices=%s fourccs=%s size=%s", devices, fourccs, size)
-
-        # Prefer previously working combo when reopening for stills/preview restart.
-        ordered_devices = list(devices)
-        if self._opened_device is not None and self._opened_device in ordered_devices:
-            ordered_devices.remove(self._opened_device)
-            ordered_devices.insert(0, self._opened_device)
-
-        last_err = "no candidates"
-        for device in ordered_devices:
-            for fourcc in fourccs:
-                try:
-                    cap = self._try_open(device, fourcc, size, verify_frame=True)
-                except Exception as exc:
-                    last_err = f"{device}/{fourcc or 'default'}: {exc}"
-                    log.debug("Camera open failed %s", last_err)
-                    continue
-                if cap is None:
-                    last_err = f"{device}/{fourcc or 'default'}: opened but no frames"
-                    continue
-                self._opened_device = device
-                self._opened_fourcc = fourcc or "default"
-                actual_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-                actual_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-                log.info(
-                    "Camera ready device=%s fourcc=%s requested=%sx%s actual=%sx%s",
-                    device,
-                    self._opened_fourcc,
-                    size[0],
-                    size[1],
-                    actual_w,
-                    actual_h,
-                )
-                return cap
-
-        hint = (
-            "Check: lsusb; ls -l /dev/video*; v4l2-ctl --list-devices; "
-            "user in 'video' group; powered USB hub on Pi Zero."
-        )
-        raise RuntimeError(f"Cannot open camera ({last_err}). {hint}")
-
-    def _open_fast(self, size: tuple[int, int]) -> cv2.VideoCapture:
-        """Prefer the last working device/fourcc — much faster than a full probe."""
-        if self._opened_device is not None:
-            fourcc = "" if self._opened_fourcc in ("", "default") else self._opened_fourcc
-            try:
-                cap = self._try_open(self._opened_device, fourcc, size, verify_frame=True)
-            except Exception:
-                cap = None
-            if cap is not None:
-                actual_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-                actual_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-                log.info(
-                    "Camera fast-open device=%s fourcc=%s requested=%sx%s actual=%sx%s",
-                    self._opened_device,
-                    self._opened_fourcc,
-                    size[0],
-                    size[1],
-                    actual_w,
-                    actual_h,
-                )
-                return cap
-        return self._open(size)
-
-    def is_ready(self) -> bool:
-        return time.monotonic() - self._last_frame_at < _READY_WINDOW_S
-
-    def start_preview(self) -> None:
-        """Start the preview thread. It keeps trying until a camera shows up."""
-        with self._lock:
-            self._preview_wanted = True
-            self._start_preview_locked()
-
-    def _start_preview_locked(self) -> None:
-        if self._thread is not None or not self._preview_wanted:
-            return
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._loop, args=(self._stop,), daemon=True)
-        self._thread.start()
-
-    def _stop_preview_locked(self, timeout: float = _STOP_TIMEOUT_S) -> None:
+    def stop(self) -> None:
         thread, self._thread = self._thread, None
-        if thread is None:
-            return
-        self._stop.set()
-        thread.join(timeout=timeout)
-        if thread.is_alive():
-            # Stuck inside the driver; it lets go of the device once the read returns.
-            log.warning("Preview thread did not stop within %.0fs", timeout)
+        if thread is not None:
+            self._stop.set()
+            thread.join(timeout=5)
+            if thread.is_alive():
+                log.warning("The camera driver does not answer")
 
-    def _loop(self, stop: threading.Event) -> None:
-        """Owns the preview handle: opens, reads, reopens and releases it."""
-        interval = 1.0 / float(self._preview_fps)
-        cap: Optional[cv2.VideoCapture] = None
-        failed_opens = 0
-        failed_reads = 0
-        try:
-            while not stop.is_set():
-                if cap is None:
-                    try:
-                        cap = self._open_fast(self._preview_size)
-                        failed_opens = 0
-                    except Exception as exc:
-                        # Say it once, then only now and then: the booth may wait for hours.
-                        if failed_opens % 60 == 0:
-                            log.error("Camera not available, still trying: %s", exc)
-                        failed_opens += 1
-                        stop.wait(_REOPEN_DELAY_S)
-                    continue
-                started = time.monotonic()
-                frame = _read_frame(cap)
-                if frame is None:
-                    failed_reads += 1
-                    if failed_reads >= 8:
-                        log.warning("Camera stopped sending frames, reopening it")
-                        cap.release()
-                        cap = None
-                        failed_reads = 0
-                    else:
-                        stop.wait(0.05)
-                    continue
-                failed_reads = 0
-                self._last_frame_at = time.monotonic()
-                if self._mirror:
-                    frame = cv2.flip(frame, 1)
-                cb = self._callback
-                if cb:
-                    cb(frame)
-                stop.wait(max(0.0, interval - (time.monotonic() - started)))
-        finally:
-            if cap is not None:
-                cap.release()
+    def set_frame_callback(self, callback: FrameCallback | None) -> None:
+        self._callback = callback
 
     def set_mirror(self, enabled: bool) -> None:
         self._mirror = enabled
 
-    def set_frame_callback(self, callback: Callable[[np.ndarray], None]) -> None:
-        self._callback = callback
+    def is_ready(self) -> bool:
+        return time.monotonic() - self._last_frame_at < _READY_WINDOW_S
 
-    def _release_still_locked(self) -> None:
-        if self._still_cap is not None:
-            self._still_cap.release()
-            self._still_cap = None
+    def wait_until_steady(self, at_least: float, at_most: float) -> None:
+        start = time.monotonic()
+        with self._new_preview:
+            self._brightness.clear()
+            self._measuring = True
+            while (passed := time.monotonic() - start) < at_most and self.is_ready():
+                if passed >= at_least and self._is_steady():
+                    break
+                self._new_preview.wait(0.1)
+            self._measuring = False
+        log.debug("Brightness steady after %.0f ms", (time.monotonic() - start) * 1000)
 
-    def _prepare_still_locked(self) -> None:
-        t0 = time.monotonic()
-        self._stop_preview_locked()
-        self._release_still_locked()
-        cap = self._open_fast(self._still_size)
-        for _ in range(self._still_warmup_frames):
-            _read_frame(cap)
-        self._still_cap = cap
-        log.info("Still prepared in %.0fms", (time.monotonic() - t0) * 1000.0)
+    def _is_steady(self) -> bool:
+        values = self._brightness
+        return len(values) == values.maxlen and max(values) - min(values) < 2.5
 
-    def prepare_still(self) -> None:
-        """Stop preview, open still resolution, warm up frames — before flash."""
-        with self._lock:
-            self._prepare_still_locked()
-
-    def resume_preview(self) -> None:
-        with self._lock:
-            self._release_still_locked()
-            self._start_preview_locked()
-
-    def capture_still(self, path: str) -> bool:
-        with self._lock:
-            if self._still_cap is None:
-                self._prepare_still_locked()
-            t0 = time.monotonic()
-            # One flush + grab keeps latency low while avoiding a stale buffer frame.
-            _read_frame(self._still_cap)
-            frame = _read_frame(self._still_cap)
-            log.info("Still grab took %.0fms", (time.monotonic() - t0) * 1000.0)
+    def take_photo(self, path: Path) -> np.ndarray:
+        request = _PhotoRequest()
+        with self._request_lock:
+            self._request = request
+            arrived = request.done.wait(_PHOTO_TIMEOUT_S)
+            self._request = None
+        if not arrived or request.data is None:
+            raise CameraError("The camera did not send a picture")
+        if request.data.ndim == 3:
+            frame, jpeg = request.data, None
+        else:
+            frame = cv2.imdecode(request.data, cv2.IMREAD_COLOR)
+            jpeg = _as_file(request.data)
         if frame is None:
-            return False
-        if self._mirror_still:
-            frame = cv2.flip(frame, 1)
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        return cv2.imwrite(path, frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+            raise CameraError("The camera sent a damaged picture")
+        if self._mirror if self._mirror_still is None else self._mirror_still:
+            frame, jpeg = cv2.flip(frame, 1), None
+        save_photo(path, frame, jpeg)
+        log.info("Photo %s: %.0f ms", path.name, (time.monotonic() - request.asked_at) * 1000)
+        return cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
-    def stop(self) -> None:
-        with self._lock:
-            self._preview_wanted = False
-            self._stop_preview_locked(timeout=2)
-            self._release_still_locked()
+    # --- camera thread ----------------------------------------------------------
+
+    def _run(self) -> None:
+        cap: cv2.VideoCapture | None = None
+        failed = 0
+        try:
+            while not self._stop.is_set():
+                if cap is None:
+                    cap = self._open()
+                    if cap is not None:
+                        failed = 0
+                        continue
+                    # Say it once, then only now and then: the booth may wait for hours.
+                    if failed % 60 == 0:
+                        log.error("No camera found, still looking. See lsusb and ls /dev/video*")
+                    failed += 1
+                    self._stop.wait(_REOPEN_DELAY_S)
+                    continue
+                self._stream(cap)
+                cap.release()
+                cap = None
+        finally:
+            if cap is not None:
+                cap.release()
+
+    def _stream(self, cap: cv2.VideoCapture) -> None:
+        """Read frames until the camera fails or the booth closes."""
+        bad, good_at = 0, time.monotonic()
+        next_preview = 0.0
+        while not self._stop.is_set():
+            started = time.monotonic()
+            data = _grab(cap)
+            if data is None or (data.ndim != 3 and not _is_complete_jpeg(data)):
+                bad += 1
+                if bad >= _MAX_BAD_READS or time.monotonic() - good_at > _READY_WINDOW_S:
+                    log.warning("The camera stopped sending pictures, opening it again")
+                    return
+                continue
+            bad = 0
+            now = good_at = self._last_frame_at = time.monotonic()
+            request = self._request
+            if request is not None and started >= request.asked_at and request.data is None:
+                request.data = data
+                request.done.set()
+            if now >= next_preview:
+                # Keeps the average rate, without a burst after a pause.
+                next_preview = max(next_preview + self._interval, now - self._interval)
+                self._show(data)
+
+    def _show(self, data: np.ndarray) -> None:
+        if self._callback is None and not self._measuring:
+            return  # nobody is looking, so there is no need to decode it
+        frame = data if data.ndim == 3 else cv2.imdecode(data, _reduced_mode(self._size[0]))
+        if frame is None:
+            return
+        with self._new_preview:
+            self._brightness.append(float(frame[::16, ::16].mean()))
+            self._new_preview.notify_all()
+        callback = self._callback
+        if callback is not None:
+            try:
+                callback(cv2.flip(frame, 1) if self._mirror else frame)
+            except Exception:
+                log.exception("A preview frame could not be shown")
+
+    def _open(self) -> cv2.VideoCapture | None:
+        wanted = cv2.VideoWriter_fourcc(*self._fourcc[:4].ljust(4))
+        formats = list(dict.fromkeys([wanted, _MJPG, 0]))
+        attempts = [(device, code) for device in self._candidates() for code in formats]
+        if self._worked in attempts:
+            attempts.remove(self._worked)
+            attempts.insert(0, self._worked)
+        for device, code in attempts:
+            if self._stop.is_set():
+                break
+            try:
+                cap = self._try(device, code)
+            except Exception as exc:
+                log.debug("Camera %s: %s", device, exc)
+                continue
+            if cap is not None:
+                self._worked = (device, code)
+                return cap
+        return None
+
+    def _candidates(self) -> list[str | int]:
+        devices = list_video_devices()
+        chosen = self._device
+        if chosen in (None, "", "auto"):
+            return devices
+        if str(chosen).isdigit():
+            chosen = int(chosen)
+        # A camera that moved to another number is better than no camera.
+        return [chosen, *(d for d in devices if d not in (chosen, f"/dev/video{chosen}"))]
+
+    def _try(self, device: str | int, code: int) -> cv2.VideoCapture | None:
+        cap = cv2.VideoCapture(device, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_V4L2)
+        if not cap.isOpened():
+            cap.release()
+            return None
+        if code:
+            cap.set(cv2.CAP_PROP_FOURCC, code)
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, self._size[0])
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self._size[1])
+        cap.set(cv2.CAP_PROP_FPS, 30)
+        compressed = int(cap.get(cv2.CAP_PROP_FOURCC)) == _MJPG
+        if compressed:
+            cap.set(cv2.CAP_PROP_CONVERT_RGB, 0)
+        data = _grab(cap)
+        if data is None:
+            data = _grab(cap)  # some cameras need a moment to start
+        if data is None:
+            cap.release()
+            return None
+        if data.ndim != 3 and not _is_jpeg(data):
+            # Raw frames in a format that only OpenCV knows how to read.
+            cap.set(cv2.CAP_PROP_CONVERT_RGB, 1)
+        log.info(
+            "Camera %s: %dx%d, %.0f frames/s, %s",
+            device,
+            cap.get(cv2.CAP_PROP_FRAME_WIDTH),
+            cap.get(cv2.CAP_PROP_FRAME_HEIGHT),
+            cap.get(cv2.CAP_PROP_FPS),
+            "MJPEG" if compressed else "uncompressed",
+        )
+        return cap
 
 
-def _read_frame(cap: cv2.VideoCapture) -> Optional[np.ndarray]:
+def _grab(cap: cv2.VideoCapture) -> np.ndarray | None:
     try:
-        ok, frame = cap.read()
+        ok, data = cap.read()
     except cv2.error as exc:
-        log.warning("Camera read error: %s", exc)
+        log.warning("Camera: %s", exc)
         return None
-    if not ok or frame is None or getattr(frame, "size", 0) == 0:
+    if not ok or data is None or data.size == 0:
         return None
-    return frame
+    return data if data.ndim == 3 and data.shape[2] == 3 else data.reshape(-1)
 
 
-def _is_windows() -> bool:
-    import sys
+def _is_jpeg(data: np.ndarray) -> bool:
+    return data.size > 1000 and data[0] == 0xFF and data[1] == 0xD8
 
-    return sys.platform == "win32"
+
+def _is_complete_jpeg(data: np.ndarray) -> bool:
+    """A frame cut short on a busy USB bus has no end marker, and half of it is grey."""
+    return _is_jpeg(data) and b"\xff\xd9" in data[-4096:].tobytes()
+
+
+def _as_file(data: np.ndarray) -> bytes | None:
+    """The frame as it can be saved. Some cameras leave out a table that files need."""
+    raw = data.tobytes()
+    return raw[: raw.rindex(b"\xff\xd9") + 2] if b"\xff\xc4" in raw[:4096] else None
+
+
+def _reduced_mode(width: int) -> int:
+    for factor, mode in (
+        (8, cv2.IMREAD_REDUCED_COLOR_8),
+        (4, cv2.IMREAD_REDUCED_COLOR_4),
+        (2, cv2.IMREAD_REDUCED_COLOR_2),
+    ):
+        if width / factor >= _PREVIEW_WIDTH:
+            return mode
+    return cv2.IMREAD_COLOR

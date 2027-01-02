@@ -22,6 +22,10 @@ class UploadBackend(ABC):
     def retry_pending(self) -> int:
         ...
 
+    def pending(self) -> int:
+        """Files that still have to be sent."""
+        return 0
+
 
 def create_upload(cfg: dict, dev: bool = False) -> UploadBackend:
     upload_cfg = cfg.get("upload", {})
@@ -29,11 +33,11 @@ def create_upload(cfg: dict, dev: bool = False) -> UploadBackend:
     from photobooth.backends.mock_upload import MockUpload
 
     if not upload_cfg.get("enabled", True) or not share_url or dev:
-        return MockUpload(cfg)
+        return MockUpload()
     from photobooth.backends.nextcloud_upload import NextcloudUpload
 
     try:
         return NextcloudUpload(cfg)
     except ValueError as exc:
         log.error("Upload disabled, check upload.share_url: %s", exc)
-        return MockUpload(cfg)
+        return MockUpload()

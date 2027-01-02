@@ -1,30 +1,17 @@
-"""Touch-friendly on-screen keyboard for eglfs / kiosk (no Qt Virtual Keyboard)."""
+"""Typing with a finger: one line of text, and keys below it. Works without a desktop."""
 
 from __future__ import annotations
 
-from PyQt5.QtCore import QEvent, Qt, pyqtSignal
-from PyQt5.QtGui import QKeyEvent
-from PyQt5.QtWidgets import (
-    QApplication,
-    QFrame,
-    QGridLayout,
-    QHBoxLayout,
-    QLineEdit,
-    QPushButton,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from typing import Callable
 
-from photobooth.ui.theme import (
-    ACCENT,
-    ACCENT_DIM,
-    BG_ELEVATED,
-    BG_NAV,
-    BORDER,
-    FONT_FAMILY,
-    TEXT,
-)
+from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtGui import QKeyEvent, QPainter
+from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
+
+from photobooth.i18n import tr
+from photobooth.ui import theme
+from photobooth.ui.theme import px
+from photobooth.ui.widgets import Button
 
 _SYMBOLS, _LOWER, _UPPER, _MORE_SYMBOLS, _POLISH = range(5)
 
@@ -36,149 +23,168 @@ _ROWS = {
     _MORE_SYMBOLS: ("1234567890", "[]{}<>^~|\\", "=`"),
     _POLISH: ("ąćęłńóśźż", "ĄĆĘŁŃÓŚŹŻ", ""),
 }
-# What the key left of the bottom letter row shows, and the page it leads to.
+# The key at the left of the last row of letters: what it shows, and the page it leads to.
 _SHIFT = {
     _SYMBOLS: ("#+=", _MORE_SYMBOLS),
-    _LOWER: ("⇧", _UPPER),
-    _UPPER: ("⇧✓", _LOWER),
+    _LOWER: ("", _UPPER),
+    _UPPER: ("", _LOWER),
     _MORE_SYMBOLS: ("123", _SYMBOLS),
     _POLISH: ("abc", _LOWER),
 }
-
-_KEY_STYLE = (
-    f"QPushButton {{ background: {BG_ELEVATED}; color: {TEXT}; font-family: {FONT_FAMILY};"
-    f"font-size: 18px; font-weight: 600; border: 1px solid {BORDER}; border-radius: 8px; }}"
-    f"QPushButton:pressed {{ background: {ACCENT}; color: #0a0a0b; border-color: {ACCENT_DIM}; }}"
-)
-_ACTION_STYLE = (
-    f"QPushButton {{ background: #323238; color: {TEXT}; font-family: {FONT_FAMILY};"
-    f"font-size: 15px; font-weight: 700; border: 1px solid {BORDER}; border-radius: 8px; }}"
-    f"QPushButton:pressed {{ background: {ACCENT}; color: #0a0a0b; border-color: {ACCENT_DIM}; }}"
-)
-_DONE_STYLE = (
-    f"QPushButton {{ background: {ACCENT}; color: #0a0a0b; font-family: {FONT_FAMILY};"
-    f"font-size: 15px; font-weight: 700; border: none; border-radius: 8px; }}"
-    f"QPushButton:pressed {{ background: {ACCENT_DIM}; }}"
-)
+_KEY_HEIGHT = 74
 
 
-class SoftKeyboard(QFrame):
-    """QWERTY panel that types into a target QLineEdit via QKeyEvent."""
+class SoftKeyboard(QWidget):
+    """Sends its keys to ``target`` like a real keyboard would."""
 
-    dismissed = pyqtSignal()
+    def __init__(self, target: QLineEdit, on_done: Callable[[], None]) -> None:
+        super().__init__()
+        self._target = target
+        self._on_done = on_done
+        self._page = _LOWER
+        self._rows = QVBoxLayout(self)
+        self._rows.setContentsMargins(0, 0, 0, 0)
+        self._rows.setSpacing(px(8))
+        self.show_page(_LOWER)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._mode = _LOWER
-        self._target: QLineEdit | None = None
-        self.setObjectName("softKeyboard")
-        self.setStyleSheet(
-            f"QFrame#softKeyboard {{ background: {BG_NAV}; border-top: 1px solid {BORDER}; }}"
+    def show_page(self, page: int) -> None:
+        self._page = page
+        while self._rows.count():
+            row = self._rows.takeAt(0).widget()
+            row.hide()
+            row.deleteLater()  # one of its keys may still be handling the tap
+        letters = _ROWS[page]
+        for n, keys in enumerate(letters):
+            row = self._row()
+            if n == 2:
+                text, leads_to = _SHIFT[page]
+                row.addWidget(
+                    self._special(
+                        text, lambda p=leads_to: self.show_page(p), "" if text else "arrow-big-up",
+                        kind="primary" if page == _UPPER else "secondary",
+                    ),
+                    3,
+                )
+            elif len(keys) < 10:
+                row.addStretch(1)
+            for key in keys:
+                row.addWidget(self._letter(key), 2)
+            if n == 2:
+                delete = self._special("", self._backspace, "delete")
+                delete.setAutoRepeat(True)  # held down it deletes on and on
+                row.addWidget(delete, 3)
+            elif len(keys) < 10:
+                row.addStretch(1)
+        row = self._row()
+        on_symbols = page in (_SYMBOLS, _MORE_SYMBOLS)
+        other = _LOWER if on_symbols else _SYMBOLS
+        row.addWidget(
+            self._special("abc" if on_symbols else "123", lambda: self.show_page(other)), 3
         )
-        self.setFocusPolicy(Qt.NoFocus)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self._root = QVBoxLayout(self)
-        self._root.setContentsMargins(8, 8, 8, 10)
-        self._root.setSpacing(6)
-        self._grid = QGridLayout()
-        self._grid.setSpacing(6)
-        self._root.addLayout(self._grid)
-        self._rebuild_keys()
+        row.addWidget(self._special("ąęł", lambda: self.show_page(_POLISH)), 3)
+        row.addWidget(self._special(tr("key_space"), lambda: self._send(Qt.Key_Space, " ")), 10)
+        row.addWidget(self._special(tr("key_done"), self._on_done, kind="primary"), 4)
+
+    def _row(self) -> QHBoxLayout:
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(px(8))
+        self._rows.addWidget(holder)
+        return row
+
+    def _letter(self, text: str) -> Button:
+        return Button(text, lambda: self.type_letter(text), size=30, height=_KEY_HEIGHT)
+
+    def _special(
+        self, text: str, on_click: Callable[[], None], icon: str = "", kind: str = "secondary"
+    ) -> Button:
+        return Button(text, on_click, icon=icon, kind=kind, size=24, height=_KEY_HEIGHT)
+
+    def type_letter(self, text: str) -> None:
+        self._send(ord(text.upper()) if text.isalpha() else Qt.Key_unknown, text)
+        if self._page in (_UPPER, _POLISH):
+            self.show_page(_LOWER)
+
+    def _backspace(self) -> None:
+        self._send(Qt.Key_Backspace, "")
+
+    def _send(self, key: int, text: str) -> None:
+        for kind in (QEvent.KeyPress, QEvent.KeyRelease):
+            QApplication.sendEvent(self._target, QKeyEvent(kind, key, Qt.NoModifier, text))
+
+
+class TextEntry(QWidget):
+    """Covers the window while somebody types."""
+
+    def __init__(self, parent: QWidget, keyboard: bool) -> None:
+        super().__init__(parent)
+        self._then: Callable[[str], None] | None = None
+        column = QVBoxLayout(self)
+        column.setContentsMargins(px(20), px(18), px(20), px(20))
+        column.setSpacing(px(16))
+        head = QHBoxLayout()
+        head.setSpacing(px(16))
+        head.addWidget(Button("", self.cancel, icon="x", height=60, width=60))
+        self._title = theme.label("", 28, theme.BOLD)
+        head.addWidget(self._title, 1)
+        if not keyboard:
+            head.addWidget(Button(tr("key_done"), self._done, kind="primary", height=60, width=160))
+        column.addLayout(head)
+        self.edit = QLineEdit()
+        self.edit.setFont(theme.font(34))
+        self.edit.setFixedHeight(px(78))
+        self.edit.setContextMenuPolicy(Qt.NoContextMenu)
+        self.edit.returnPressed.connect(self._done)
+        column.addWidget(self.edit)
+        column.addStretch(1)
+        self.keyboard: SoftKeyboard | None = None
+        if keyboard:
+            self.keyboard = SoftKeyboard(self.edit, self._done)
+            column.addWidget(self.keyboard)
+        parent.installEventFilter(self)
         self.hide()
 
-    def _btn(self, label: str, style: str, slot) -> QPushButton:
-        btn = QPushButton(label.replace("&", "&&"))  # a single & marks a shortcut
-        btn.setFocusPolicy(Qt.NoFocus)
-        btn.setCursor(Qt.PointingHandCursor)
-        btn.setFixedHeight(48)
-        btn.setStyleSheet(style)
-        btn.clicked.connect(slot)
-        return btn
-
-    def _rebuild_keys(self) -> None:
-        while self._grid.count():
-            item = self._grid.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.setParent(None)
-                w.deleteLater()
-
-        rows = _ROWS[self._mode]
-        for r, keys in enumerate(rows):
-            col0 = 1 if r == 2 else 0  # shift is on the left there
-            for c, ch in enumerate(keys):
-                self._grid.addWidget(
-                    self._btn(ch, _KEY_STYLE, lambda _=False, t=ch: self._type_char(t)),
-                    r,
-                    col0 + c,
-                )
-
-        shift_label, shift_page = _SHIFT[self._mode]
-        shift = self._btn(shift_label, _ACTION_STYLE, lambda: self._show_page(shift_page))
-        self._grid.addWidget(shift, 2, 0)
-
-        back = self._btn("⌫", _ACTION_STYLE, lambda: self._send_key(Qt.Key_Backspace, ""))
-        self._grid.addWidget(back, 2, 11)
-
-        bottom = QWidget()
-        bottom.setFocusPolicy(Qt.NoFocus)
-        row = QHBoxLayout(bottom)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
-        on_symbols = self._mode in (_SYMBOLS, _MORE_SYMBOLS)
-        mode = self._btn(
-            "abc" if on_symbols else "123",
-            _ACTION_STYLE,
-            lambda: self._show_page(_LOWER if on_symbols else _SYMBOLS),
-        )
-        mode.setFixedWidth(72)
-        polish = self._btn("ąęł", _ACTION_STYLE, lambda: self._show_page(_POLISH))
-        polish.setFixedWidth(72)
-        space = self._btn("space", _KEY_STYLE, lambda: self._send_key(Qt.Key_Space, " "))
-        space.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        done = self._btn("Done", _DONE_STYLE, self.hide_keyboard)
-        done.setFixedWidth(100)
-        row.addWidget(mode)
-        row.addWidget(polish)
-        row.addWidget(space, stretch=1)
-        row.addWidget(done)
-        self._grid.addWidget(bottom, 3, 0, 1, 12)
-
-    def _show_page(self, page: int) -> None:
-        self._mode = page
-        self._rebuild_keys()
-
-    def _type_char(self, text: str) -> None:
-        key = ord(text.upper()) if text.isalpha() else Qt.Key_unknown
-        self._send_key(key, text)
-        if self._mode in (_UPPER, _POLISH):
-            self._show_page(_LOWER)
-
-    def _send_key(self, key: int, text: str) -> None:
-        target = self._target
-        if target is None:
-            return
-        target.setFocus(Qt.OtherFocusReason)
-        QApplication.sendEvent(target, QKeyEvent(QEvent.KeyPress, key, Qt.NoModifier, text))
-        QApplication.sendEvent(target, QKeyEvent(QEvent.KeyRelease, key, Qt.NoModifier, text))
-
-    def attach(self, line_edit: QLineEdit) -> None:
-        line_edit.installEventFilter(self)
-
-    def eventFilter(self, obj, event) -> bool:
-        if isinstance(obj, QLineEdit) and event.type() == QEvent.FocusIn:
-            self.show_for(obj)
-        return super().eventFilter(obj, event)
-
-    def show_for(self, line_edit: QLineEdit) -> None:
-        self._target = line_edit
-        self._show_page(_LOWER)
+    def ask(
+        self, title: str, text: str, then: Callable[[str], None], *, hint: str = "",
+        longest: int = 80, digits: bool = False,
+    ) -> None:
+        self._then = then
+        self._title.setText(title)
+        self.edit.setMaxLength(longest)
+        self.edit.setPlaceholderText(hint)
+        self.edit.setText(text)
+        self.edit.end(False)
+        if self.keyboard is not None:
+            self.keyboard.show_page(_SYMBOLS if digits else _LOWER)
+        self.setGeometry(self.parentWidget().rect())
         self.show()
         self.raise_()
+        self.edit.setFocus()
 
-    def hide_keyboard(self) -> None:
-        was_visible = self.isVisible()
+    def cancel(self) -> None:
+        self._then = None
         self.hide()
-        self._target = None
-        if was_visible:
-            self.dismissed.emit()
+        self.parentWidget().setFocus()
+
+    def _done(self) -> None:
+        then, self._then = self._then, None
+        self.hide()
+        self.parentWidget().setFocus()
+        if then is not None:
+            then(self.edit.text().strip())
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Resize:
+            self.setGeometry(self.parentWidget().rect())
+        return super().eventFilter(watched, event)
+
+    def mousePressEvent(self, event) -> None:
+        event.accept()
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape:
+            self.cancel()
+
+    def paintEvent(self, _event) -> None:
+        QPainter(self).fillRect(self.rect(), theme.with_alpha(theme.INK, 255))

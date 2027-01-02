@@ -1,16 +1,36 @@
+"""Printer behind a CUPS queue, for example a Canon SELPHY with the Gutenprint driver."""
+
 from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
 import sys
-import threading
-import time
 from pathlib import Path
+
+from photobooth.backends.printer import PrinterBackend, PrinterError, PrinterState
 
 log = logging.getLogger(__name__)
 
 _CMD_TIMEOUT_S = 15
+_USB_DEVICES = Path("/sys/bus/usb/devices")
+_USB_PRINTER_CLASS = "07"
+
+# What the drivers say (Gutenprint: backend_canonselphy*.c), and what it means for the
+# person in front of the printer. The first match wins.
+_PROBLEMS = (
+    (r"no paper and ink", "paper"),
+    (r"incorrect paper|incorrect ink|unknown paper|unknown ink|ink illegal", "mismatch"),
+    (r"no paper tray", "tray"),
+    (r"ink jam|paper jam", "jam"),
+    (r"no ink|ink cassette empty|ink out|ribbon|marker-supply-empty", "ink"),
+    (r"no paper|paper feed|paper out|media-empty", "paper"),
+    (r"open failure|no matching printers|unable to (open|connect|locate)", "off"),
+)
+# The last message of a job that CUPS ended without printing it.
+_FAILED = re.compile(r"printer error|failure|unable to|unsupported|no matching printers", re.I)
+_ON_PAPER = re.compile(r"printing (yellow|magenta|cyan|laminate|overcoat)", re.I)
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
@@ -20,103 +40,110 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
         check=False,
         capture_output=True,
         text=True,
+        errors="replace",
         timeout=_CMD_TIMEOUT_S,
+        stdin=subprocess.DEVNULL,  # never wait for a password
         env={**os.environ, "LC_ALL": "C.UTF-8"},
     )
 
 
-class CupsPrinter:
+def classify(message: str) -> str:
+    for pattern, problem in _PROBLEMS:
+        if re.search(pattern, message, re.I):
+            return problem
+    return "other"
+
+
+def usb_printer_connected() -> bool | None:
+    """Is a printer switched on and plugged in? None when this system cannot tell."""
+    if not _USB_DEVICES.is_dir():
+        return None
+    for path in _USB_DEVICES.glob("*/bInterfaceClass"):
+        try:
+            if path.read_text().strip() == _USB_PRINTER_CLASS:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+class CupsPrinter(PrinterBackend):
     def __init__(self, cfg: dict) -> None:
-        print_cfg = cfg.get("print", {}) or {}
-        self._queue = print_cfg.get("cups_queue", "") or ""
-        # Default fit-to-page avoids spilling one sheet onto 2 pages when media ≠ pixels.
-        self._fit_to_page = bool(print_cfg.get("fit_to_page", True))
-        self._busy_timeout_s = float(print_cfg.get("busy_timeout_sec", 120))
-        self._submit_lock = threading.Lock()
         if sys.platform != "linux":
             raise RuntimeError("CUPS only on Linux")
-        log.info(
-            "Printer backend: CUPS queue=%r fit_to_page=%s",
-            self._queue or "(empty)",
-            self._fit_to_page,
-        )
+        settings = cfg.get("print", {}) or {}
+        self._queue = str(settings.get("cups_queue") or "")
+        # Without this a sheet that is a little bigger than the paper takes two.
+        self._fit_to_page = bool(settings.get("fit_to_page", True))
+        self._options = [str(option) for option in settings.get("options") or []]
+        self._is_usb: bool | None = None
+        log.info("Printer: CUPS queue %r", self._queue)
 
-    def print_image(self, path: Path, media: str | None = None) -> bool:
-        """Queue one sheet. Blocks while an earlier job is still printing."""
+    def submit(self, sheet: Path, media: str) -> str:
         if not self._queue:
-            log.error("CUPS print skipped — print.cups_queue is empty in config")
-            return False
-        if not path.is_file():
-            log.error("CUPS print skipped — file missing: %s", path)
-            return False
+            raise PrinterError("print.cups_queue is empty")
         cmd = ["lp", "-d", self._queue, "-n", "1"]
         if media:
-            cmd.extend(["-o", f"media={media}"])
-        if self._fit_to_page:
-            cmd.extend(["-o", "fit-to-page"])
-        else:
-            cmd.extend(["-o", "fit-to-page=false"])
-        cmd.append(str(path))
-        with self._submit_lock:
-            if not self._wait_until_idle():
-                log.error("CUPS print skipped — %s still has unfinished jobs", self._queue)
-                return False
-            return self._submit(cmd)
-
-    def _submit(self, cmd: list[str]) -> bool:
-        log.info("CUPS print: %s", " ".join(cmd))
+            cmd += ["-o", f"media={media}"]
+        cmd += ["-o", "fit-to-page" if self._fit_to_page else "fit-to-page=false"]
+        for option in self._options:
+            cmd += ["-o", option]
         try:
-            r = _run(cmd)
-        except FileNotFoundError:
-            log.error("CUPS print failed — `lp` not found (install cups)")
-            return False
-        except (OSError, subprocess.TimeoutExpired) as e:
-            log.error("CUPS print failed: %s", e)
-            return False
-        if r.returncode != 0:
-            err = (r.stderr or r.stdout or f"exit {r.returncode}").strip()
-            log.error("CUPS print failed: %s", err)
-            return False
-        out = (r.stdout or "").strip()
-        log.info("CUPS print OK%s", f": {out}" if out else "")
-        return True
+            result = _run([*cmd, str(sheet)])
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise PrinterError(f"lp: {exc}") from exc
+        found = re.search(r"request id is (\S+)", result.stdout)
+        if result.returncode != 0 or not found:
+            raise PrinterError((result.stderr or result.stdout).strip() or "lp failed")
+        log.info("Printing %s as %s", sheet.name, found.group(1))
+        return found.group(1)
 
-    def _wait_until_idle(self) -> bool:
-        """A Selphy can freeze when it gets a job while printing, so send one at a time."""
-        deadline = time.monotonic() + self._busy_timeout_s
-        while self.is_busy():
-            if time.monotonic() >= deadline:
-                return False
-            time.sleep(1.0)
-        return True
-
-    def is_busy(self) -> bool:
-        """True while the queue holds unfinished jobs."""
-        try:
-            r = _run(["lpstat", "-o", self._queue])
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-        return r.returncode == 0 and bool((r.stdout or "").strip())
-
-    def is_ready(self) -> bool:
+    def state(self) -> PrinterState:
         if not self._queue:
-            return False
+            return PrinterState(problem="missing", detail="print.cups_queue is empty")
         try:
-            r = _run(["lpstat", "-p", self._queue])
-        except (OSError, subprocess.TimeoutExpired):
-            return False
-        return r.returncode == 0 and "disabled" not in (r.stdout or "").lower()
+            printer = _run(["lpstat", "-p", self._queue])
+            jobs = _run(["lpstat", "-o", self._queue])
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return PrinterState(problem="missing", detail=str(exc))
+        if printer.returncode != 0:
+            return PrinterState(problem="missing", detail=printer.stderr.strip())
+        first, _, rest = printer.stdout.partition("\n")
+        message = " ".join(rest.split())
+        ids = tuple(line.split()[0] for line in jobs.stdout.splitlines() if line.strip())
+        problem = ""
+        if self._is_on_usb() and usb_printer_connected() is False:
+            problem = "off"
+        elif " disabled " in first:
+            problem = classify(message)
+        elif " is idle" in first and _FAILED.search(message):
+            # CUPS gave the sheet up, or put it aside for a few minutes.
+            problem = classify(message)
+        printing = " now printing " in first
+        return PrinterState(
+            ids, printing, printing and bool(_ON_PAPER.search(message)), problem, message
+        )
 
-    def status_message(self) -> str:
-        if not self._queue:
-            return "No printer queue configured"
-        if not self.is_ready():
-            state = "not ready / missing"
-        elif self.is_busy():
-            state = "busy"
-        else:
-            state = "ready"
-        return f"CUPS queue: {self._queue} ({state})"
+    def _is_on_usb(self) -> bool:
+        if self._is_usb is None:
+            try:
+                self._is_usb = "usb" in _run(["lpstat", "-v", self._queue]).stdout.lower()
+            except (OSError, subprocess.TimeoutExpired):
+                return False
+        return self._is_usb
 
-    def test_print(self, path: Path) -> bool:
-        return self.print_image(path)
+    def resume(self) -> None:
+        self._command(["cupsenable", self._queue])
+
+    def cancel(self, job: str = "") -> None:
+        self._command(["cancel", job] if job else ["cancel", "-a", self._queue])
+
+    def _command(self, cmd: list[str]) -> None:
+        try:
+            result = _run(cmd)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            log.error("%s: %s", cmd[0], exc)
+            return
+        if result.returncode != 0:
+            # For cupsenable the kiosk user has to be in the group lpadmin.
+            log.warning("%s: %s", " ".join(cmd), result.stderr.strip())

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="591" height="1772" viewBox="0 0 591 1772">
+<title>Big three</title>
+<title lang="pl">Duża trójka</title>
+<rect x="0" y="0" width="591" height="1772" fill="#14110F"/>
+<rect x="36" y="36" width="519" height="460" fill="#88a201" rx="26"/>
+<rect x="36" y="518" width="519" height="460" fill="#88a201" rx="26"/>
+<rect x="36" y="1000" width="519" height="460" fill="#88a201" rx="26"/>
+<rect x="36" y="1500" width="84" height="12" fill="#FFC53D" rx="6"/>
+<text x="36" y="1618" font-family="Rubik" font-size="92" font-weight="800" fill="#FFF6E8" data-max-width="519" data-lines="2">{event}</text>
+<text x="36" y="1688" font-family="Rubik" font-size="30" font-weight="500" fill="#FFC53D" data-max-width="519">{date}</text>
+<circle cx="546" cy="1678" r="9" fill="#FFC53D"/>
+<circle cx="518" cy="1678" r="9" fill="#FF6B57"/>
+<circle cx="490" cy="1678" r="9" fill="#7BD389"/>
+</svg>

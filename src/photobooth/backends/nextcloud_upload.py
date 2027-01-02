@@ -12,6 +12,7 @@ from urllib.parse import quote, urlparse
 
 import requests
 
+from photobooth.backends.upload import UploadBackend
 from photobooth.fsutil import write_text_atomic
 from photobooth.paths import app_root
 
@@ -37,7 +38,7 @@ def _server_root(share_url: str) -> str:
     return f"{parsed.scheme}://{parsed.netloc}{prefix}"
 
 
-class NextcloudUpload:
+class NextcloudUpload(UploadBackend):
     """Uploads through a disk queue.
 
     Every file is queued before it is sent and leaves the queue once the server has
@@ -75,6 +76,9 @@ class NextcloudUpload:
 
     def retry_pending(self) -> int:
         return self._send(sorted(self._queue_dir.glob("*.json")))
+
+    def pending(self) -> int:
+        return sum(1 for _ in self._queue_dir.glob("*.json"))
 
     def test_connection(self) -> bool:
         now = datetime.now()

@@ -1,190 +1,125 @@
-"""Shared visual styles for the photobooth UI."""
+"""Colours, sizes and fonts of the screens.
 
-BG_DARK = "#0a0a0b"
-BG_PAGE = "#121214"
-BG_NAV = "#1a1a1d"
-BG_CARD = "#1f1f22"
-BG_ELEVATED = "#28282c"
-BORDER = "#34343a"
-BORDER_SUBTLE = "#2a2a2e"
-TEXT = "#f4f4f5"
-TEXT_DIM = "#a1a1aa"
-TEXT_MUTED = "#71717a"
-ACCENT = "#3ecf8e"
-ACCENT_DIM = "#2eb872"
-ACCENT_SOFT = "rgba(62, 207, 142, 0.14)"
-LINK = "#7eb8da"
-RADIUS_SM = 8
-RADIUS_MD = 12
-RADIUS_LG = 16
-FONT_FAMILY = '"Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif'
+The screens are drawn for the 7-inch display with 1024 x 600 dots. ``px`` translates those
+measures to other displays.
+"""
 
-BTN_PRIMARY = (
-    "QPushButton {{ background: {accent}; color: #0a0a0b; font-family: {font};"
-    "font-size: {size}px; font-weight: 700; letter-spacing: 0.5px;"
-    "border-radius: {radius}px; border: none; padding: {pad}; }}"
-    "QPushButton:hover {{ background: #4fe0a0; }}"
-    "QPushButton:pressed {{ background: {pressed}; }}"
-    "QPushButton:disabled {{ background: #2a2a2e; color: #71717a; }}"
-)
+from __future__ import annotations
 
-BTN_SECONDARY = (
-    "QPushButton {{ background: {bg}; color: {text}; font-family: {font};"
-    "font-size: {size}px; font-weight: 600; border-radius: {radius}px;"
-    "border: 1px solid {border}; padding: {pad}; }}"
-    "QPushButton:hover {{ background: {hover}; border-color: #48484f; }}"
-    "QPushButton:pressed {{ background: #222226; }}"
-    "QPushButton:disabled {{ color: #71717a; }}"
-)
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor, QFont, QPixmap
+from PyQt5.QtWidgets import QLabel
 
-BTN_ICON = (
-    f"QPushButton {{ background: {BG_ELEVATED}; color: {TEXT}; font-family: {FONT_FAMILY};"
-    f"font-size: 20px; border-radius: 22px; border: 1px solid {BORDER}; }}"
-    f"QPushButton:hover {{ background: #323238; border-color: #48484f; }}"
-    f"QPushButton:pressed {{ background: #26262a; }}"
-)
+from photobooth.fonts import UI_FAMILY
 
-CARD = (
-    "QFrame {{ background: {bg}; border: 1px solid {border}; border-radius: {radius}px; }}"
-)
+INK = "#14110F"  # background
+PANEL = "#211C19"
+RAISED = "#2F2925"  # buttons and cards
+LINE = "#453C36"
+CREAM = "#FFF6E8"  # text
+DIM = "#CDBFAE"  # less important text
+FAINT = "#94877A"
+SUN = "#FFC53D"  # the one thing to do next
+SUN_PRESSED = "#E0A520"
+CORAL = "#FF7A66"  # errors, and everything that cannot be undone
+MINT = "#7BD389"  # works
 
-SECTION_TITLE = (
-    f"color: {TEXT_MUTED}; font-family: {FONT_FAMILY}; font-size: 11px; font-weight: 700;"
-    "letter-spacing: 1.2px; margin-top: 8px; padding-bottom: 2px;"
-)
+MEDIUM, BOLD, HEAVY = QFont.Medium, QFont.Bold, QFont.ExtraBold
 
-PAGE_TITLE = (
-    f"color: {TEXT}; font-family: {FONT_FAMILY}; font-size: 18px; font-weight: 600;"
-)
-
-FIELD_LABEL = (
-    f"color: {TEXT_DIM}; font-family: {FONT_FAMILY}; font-size: 13px;"
-    "font-weight: 500; background: transparent; padding-bottom: 2px;"
-)
-
-SPINBOX = (
-    f"QSpinBox {{ background: {BG_ELEVATED}; color: {TEXT}; font-family: {FONT_FAMILY};"
-    f"border: 1px solid {BORDER}; border-radius: {RADIUS_SM}px; padding: 10px 12px;"
-    f"font-size: 15px; min-height: 20px; }}"
-    f"QSpinBox:focus {{ border-color: {ACCENT}; }}"
-)
-
-LINE_EDIT = (
-    f"QLineEdit {{ background: {BG_ELEVATED}; color: {TEXT}; font-family: {FONT_FAMILY};"
-    f"border: 1px solid {BORDER}; border-radius: {RADIUS_SM}px; padding: 10px 12px;"
-    f"font-size: 15px; }}"
-    f"QLineEdit:focus {{ border-color: {ACCENT}; }}"
-)
-
-LINK_BTN = (
-    f"QPushButton {{ background: transparent; color: {LINK}; font-family: {FONT_FAMILY};"
-    f"font-size: 13px; font-weight: 500; border: none; text-align: left; padding: 6px 0; }}"
-    f"QPushButton:hover {{ color: #9eccef; }}"
-)
-
-CHECKBOX = (
-    f"QCheckBox {{ color: {TEXT}; font-family: {FONT_FAMILY}; font-size: 15px;"
-    f"spacing: 10px; background: transparent; }}"
-    f"QCheckBox::indicator {{ width: 20px; height: 20px; border-radius: 5px;"
-    f"border: 1px solid {BORDER}; background: {BG_ELEVATED}; }}"
-    f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT_DIM}; }}"
-)
-
-LAYOUT_PILL = (
-    f"QFrame {{ background: {BG_ELEVATED}; border: 1px solid {BORDER};"
-    f"border-radius: {RADIUS_MD}px; }}"
-    f"QFrame:hover {{ background: #303036; border-color: #48484f; }}"
-)
-
-SCROLL_AREA = (
-    "QScrollArea { background: transparent; border: none; }"
-    "QScrollBar:vertical { width: 14px; background: transparent; margin: 4px 2px; }"
-    "QScrollBar::handle:vertical { background: #48484f; border-radius: 6px; min-height: 32px; }"
-    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
-)
-
-SCROLL_HORIZONTAL = (
-    "QScrollArea { background: transparent; border: none; }"
-    "QScrollBar:horizontal { height: 14px; background: transparent; margin: 6px 0 0 0; }"
-    "QScrollBar::handle:horizontal { background: #48484f; border-radius: 6px; min-width: 40px; }"
-    "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }"
-)
+_DESIGN_SIZE = (1024, 600)
+_scale = 1.0
 
 
-def primary_btn(size: int = 28, radius: int = 14, pad: str = "0 32px") -> str:
-    return BTN_PRIMARY.format(
-        accent=ACCENT,
-        pressed=ACCENT_DIM,
-        size=size,
-        radius=radius,
-        pad=pad,
-        font=FONT_FAMILY,
-    )
+def set_screen_size(width: int, height: int) -> None:
+    global _scale
+    _scale = min(width / _DESIGN_SIZE[0], height / _DESIGN_SIZE[1])
 
 
-def secondary_btn(size: int = 18, radius: int = 12, pad: str = "0 24px") -> str:
-    return BTN_SECONDARY.format(
-        text=TEXT,
-        bg=BG_ELEVATED,
-        hover="#323238",
-        border=BORDER,
-        size=size,
-        radius=radius,
-        pad=pad,
-        font=FONT_FAMILY,
-    )
+def px(length: float) -> int:
+    return round(length * _scale)
 
 
-def danger_btn(size: int = 18, radius: int = 12, pad: str = "0 24px") -> str:
-    return (
-        f"QPushButton {{ background: #3a1f22; color: #f5a8ae; font-family: {FONT_FAMILY};"
-        f"font-size: {size}px; font-weight: 700; border-radius: {radius}px;"
-        f"border: 1px solid #6b3036; padding: {pad}; }}"
-        "QPushButton:hover { background: #4a262b; border-color: #8a4048; }"
-        "QPushButton:pressed { background: #2e181b; }"
-    )
+def font(size: float, weight: int = MEDIUM) -> QFont:
+    # Style sheets in Qt 5 pick the wrong weights, so fonts are always set like this.
+    result = QFont(UI_FAMILY)
+    result.setPixelSize(max(8, px(size)))
+    result.setWeight(weight)
+    return result
 
 
-def card_style(radius: int = RADIUS_MD) -> str:
-    return CARD.format(bg=BG_CARD, border=BORDER_SUBTLE, radius=radius)
+def label(
+    text: str = "",
+    size: float = 22,
+    weight: int = MEDIUM,
+    color: str = CREAM,
+    align: Qt.AlignmentFlag = Qt.AlignLeft | Qt.AlignVCenter,
+    wrap: bool = False,
+) -> QLabel:
+    result = QLabel(text)
+    result.setTextFormat(Qt.PlainText)  # event names may contain < and &
+    result.setFont(font(size, weight))
+    result.setAlignment(align)
+    result.setWordWrap(wrap)
+    set_color(result, color)
+    return result
 
 
-def nav_bar() -> str:
-    return f"background: {BG_NAV}; border-bottom: 1px solid {BORDER_SUBTLE};"
+def set_color(widget: QLabel, color: str) -> None:
+    widget.setStyleSheet(f"color: {color}; background: transparent;")
 
 
-def dock_bar() -> str:
-    return f"background: {BG_NAV}; border-top: 1px solid {BORDER_SUBTLE};"
+def icon(name: str, size: float, color: str = CREAM) -> QPixmap:
+    """A line icon from ``assets/icons`` in any size and colour."""
+    return _icon(name, px(size), color)
 
 
-def scroll_horizontal() -> str:
-    return SCROLL_HORIZONTAL
+def _render(name: str, pixels: int, color: str) -> QPixmap:
+    from PyQt5.QtCore import QByteArray, QRectF
+    from PyQt5.QtGui import QPainter
+    from PyQt5.QtSvg import QSvgRenderer
+
+    from photobooth.paths import app_root
+
+    svg = (app_root() / "assets" / "icons" / f"{name}.svg").read_text(encoding="utf-8")
+    renderer = QSvgRenderer(QByteArray(svg.replace("currentColor", color).encode()))
+    pixmap = QPixmap(pixels, pixels)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    renderer.render(painter, QRectF(0, 0, pixels, pixels))
+    painter.end()
+    return pixmap
 
 
-def layout_picker_card(selected: bool) -> str:
-    border = ACCENT if selected else BORDER_SUBTLE
-    bg = ACCENT_SOFT if selected else BG_CARD
-    return (
-        f"QFrame#layoutModeCard {{ background: {bg}; border: 3px solid {border};"
-        f"border-radius: {RADIUS_MD}px; }}"
-        f"QFrame#layoutModeCard QLabel {{ background: transparent; }}"
-    )
+_icons: dict[tuple[str, int, str], QPixmap] = {}
+
+
+def _icon(name: str, pixels: int, color: str) -> QPixmap:
+    key = (name, pixels, color)
+    if key not in _icons:
+        _icons[key] = _render(*key)
+    return _icons[key]
+
+
+def with_alpha(color: str, alpha: int) -> QColor:
+    result = QColor(color)
+    result.setAlpha(alpha)
+    return result
 
 
 def app_stylesheet() -> str:
+    """For the few standard widgets; everything else draws itself."""
     return f"""
-        QWidget {{
-            font-family: {FONT_FAMILY};
-            color: {TEXT};
-        }}
-        QLabel {{
-            background: transparent;
-        }}
-        QToolTip {{
-            background: {BG_ELEVATED};
-            color: {TEXT};
-            border: 1px solid {BORDER};
-            padding: 6px 10px;
-            border-radius: 6px;
-        }}
+    QWidget {{ color: {CREAM}; }}
+    QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
+    QScrollBar:vertical {{ background: transparent; width: {px(8)}px; margin: 0; }}
+    QScrollBar::handle:vertical {{
+        background: {LINE}; border-radius: {px(4)}px; min-height: {px(40)}px; }}
+    QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
+        background: transparent; height: 0; width: 0; }}
+    QLineEdit {{
+        background: {INK}; border: {px(2)}px solid {LINE}; border-radius: {px(12)}px;
+        padding: {px(10)}px {px(14)}px; selection-background-color: {SUN};
+        selection-color: {INK}; }}
+    QLineEdit:focus {{ border-color: {SUN}; }}
     """

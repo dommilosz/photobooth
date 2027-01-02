@@ -91,8 +91,8 @@ def test_each_session_gets_its_own_folder(cfg, server, upload, photo, upload_onl
 
 
 def test_event_name_with_polish_letters(server, upload, photo):
-    assert upload.upload_session("Łukasz_wedding", {"sheet.jpg": photo()})
-    assert list(server.files) == ["Łukasz_wedding/sheet.jpg"]
+    assert upload.upload_session("Łukasz_wedding", {"print.jpg": photo()})
+    assert list(server.files) == ["Łukasz_wedding/print.jpg"]
     assert server.nicknames == {"Łukasz_wedding"}
 
 
@@ -101,14 +101,15 @@ def test_photos_wait_on_disk_until_the_network_is_back(cfg, server, photo):
     offline = NextcloudUpload(cfg)
     assert not offline.test_connection()
     shot = photo()
-    assert not offline.upload_session("party", {"photo_01.jpg": shot, "sheet.jpg": shot})
+    assert not offline.upload_session("party", {"photo_01.jpg": shot, "print.jpg": shot})
     assert len(queued(cfg)) == 4  # both files and what is needed to send them later
+    assert offline.pending() == 2
     assert offline.retry_pending() == 0
 
     # A restart in between: the queue is all that is left.
     cfg["upload"]["share_url"] = server.url
     assert NextcloudUpload(cfg).retry_pending() == 2
-    assert sorted(server.files) == ["party/photo_01.jpg", "party/sheet.jpg"]
+    assert sorted(server.files) == ["party/photo_01.jpg", "party/print.jpg"]
     assert queued(cfg) == []
 
 

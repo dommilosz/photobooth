@@ -2,35 +2,80 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import cv2
+import numpy as np
 import yaml
 from PIL import Image
 
-from photobooth.compose.slot_detector import Slot, detect_slots
-from photobooth.compose.svg_template import (
-    detect_svg_category,
-    detect_svg_slots,
-    parse_viewbox,
-)
+from photobooth.compose.slot_detector import Slot, detect_slots, slot_mask
+from photobooth.compose.svg_template import SvgDesign
 from photobooth.compose.utils import mm_to_px
 from photobooth.config import resolve_templates_dir
 
 log = logging.getLogger(__name__)
 
-DEFAULT_SHEET_MM = [100, 150]
+DEFAULT_SHEET_MM = [100, 148]  # Canon's postcard paper, in practice 10 x 15 cm
+DEFAULT_MEDIA = "Postcard"  # its name in the Gutenprint driver
 DEFAULT_DPI = 300
+# A PNG marker has blurred green edges. The hole is made this much bigger on every side.
+_PNG_BLEED = 7
+# Photos reach this far under the design, so that no gap shows at the edge of a hole.
+BLEED_PX = 2
+_CACHE_BYTES = 64 * 1024 * 1024
 
 
 @dataclass
 class TemplateMeta:
-    name: str
+    names: dict[str, str]  # by language; "en" is always there
     capture_count: int
     slot_mapping: list[int]
     sheet_mm: list[int]
     cups_media: str = ""
     category: str = "strip"
+    look: str = ""  # photo look that suits the design, offered first
+
+
+@dataclass
+class Overlay:
+    """A design at one size, with holes for the photos."""
+
+    colours: np.ndarray  # RGB, already multiplied by the opacity
+    see_through: np.ndarray  # for every colour, how much of the photo shows: 0 to 255
+    masks: dict[int, np.ndarray]  # outlines of the slots that are not rectangles
+
+    @property
+    def nbytes(self) -> int:
+        parts = [self.colours, self.see_through, *self.masks.values()]
+        return sum(part.nbytes for part in parts)
+
+
+class _OverlayCache:
+    """The last used designs, ready to lay over the photos. Limited by memory."""
+
+    def __init__(self, limit: int = _CACHE_BYTES) -> None:
+        self._limit = limit
+        self._items: OrderedDict[tuple, Overlay] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple, make) -> Overlay:
+        with self._lock:
+            if key in self._items:
+                self._items.move_to_end(key)
+                return self._items[key]
+        overlay = make()
+        with self._lock:
+            self._items[key] = overlay
+            while len(self._items) > 1 and self._size() > self._limit:
+                self._items.popitem(last=False)
+        return overlay
+
+    def _size(self) -> int:
+        return sum(overlay.nbytes for overlay in self._items.values())
 
 
 @dataclass
@@ -39,107 +84,122 @@ class TemplateSpec:
     template_path: Path
     format: str  # "png" or "svg"
     meta: TemplateMeta
+    size: tuple[float, float] = (1.0, 1.0)  # of the design, in its own units
     slots: list[Slot] = field(default_factory=list)
-    image: Image.Image | None = None
-    overlay: Image.Image | None = None  # image with the photo slots cut out, made on demand
     valid: bool = True
     error: str = ""
     inferred: bool = False
+    _art: SvgDesign | np.ndarray | None = field(default=None, repr=False)
+    _cache: _OverlayCache = field(default_factory=_OverlayCache, repr=False)
 
     @property
     def capture_count(self) -> int:
         return self.meta.capture_count
 
-    def template_size_px(self, dpi: int = 300) -> tuple[int, int]:
-        w_mm, h_mm = self.meta.sheet_mm
-        if self.meta.category == "strip":
-            return mm_to_px(w_mm / 2, dpi), mm_to_px(h_mm, dpi)
-        return mm_to_px(w_mm, dpi), mm_to_px(h_mm, dpi)
+    def name(self, lang: str = "en") -> str:
+        return self.meta.names.get(lang) or self.meta.names["en"]
 
     @property
-    def png_path(self) -> Path:
-        """Backwards-compatible alias."""
-        return self.template_path
+    def landscape(self) -> bool:
+        return self.meta.category == "full" and self.size[0] > self.size[1]
+
+    def page_size_px(self, dpi: int = DEFAULT_DPI) -> tuple[int, int]:
+        """Size of what the guests get: one strip, or the whole sheet the right way up."""
+        w, h = (mm_to_px(mm, dpi) for mm in self.meta.sheet_mm)
+        if self.meta.category == "strip":
+            return mm_to_px(self.meta.sheet_mm[0] / 2, dpi), h
+        return (h, w) if self.landscape else (w, h)
+
+    def photo_aspect(self, photo: int) -> float:
+        """Width over height of photo number ``photo`` (from 0) on the print."""
+        for slot, index in zip(self.slots, self.meta.slot_mapping):
+            if index == photo:
+                return slot.aspect
+        return 4 / 3
+
+    def overlay(self, width: int, height: int, texts: dict[str, str]) -> Overlay:
+        key = (self.mode_id, width, height, tuple(sorted(texts.items())))
+        return self._cache.get(key, lambda: self._make_overlay(width, height, texts))
+
+    def _make_overlay(self, width: int, height: int, texts: dict[str, str]) -> Overlay:
+        masks: dict[int, np.ndarray] = {}
+        if isinstance(self._art, SvgDesign):
+            rgba = self._art.render(width, height, texts)
+            masks = self._art.masks(width, height, BLEED_PX)
+        elif self._art is not None:
+            rgba = self._art
+            if rgba.shape[:2] != (height, width):
+                rgba = cv2.resize(rgba, (width, height), interpolation=cv2.INTER_AREA)
+        else:
+            raise RuntimeError(self.error or f"Design not loaded: {self.mode_id}")
+        see_through = cv2.bitwise_not(rgba[:, :, 3])
+        return Overlay(rgba[:, :, :3].copy(), cv2.merge((see_through,) * 3), masks)
 
 
-def detect_category(
-    image: Image.Image,
-    sheet_mm: list[int] | None = None,
-    dpi: int = DEFAULT_DPI,
-) -> str:
-    """Guess strip vs full from template width relative to a 10×15 cm sheet."""
-    sheet = sheet_mm or DEFAULT_SHEET_MM
-    sheet_w_mm = float(sheet[0])
-    full_w = mm_to_px(sheet_w_mm, dpi)
-    strip_w = mm_to_px(sheet_w_mm / 2, dpi)
-    w = image.width
-    if abs(w - strip_w) <= abs(w - full_w):
-        return "strip"
-    return "full"
+def detect_category(size: tuple[float, float]) -> str:
+    """A strip is three times as high as wide; everything wider fills a whole sheet."""
+    return "strip" if size[0] / size[1] < 0.5 else "full"
 
 
 def _title_from_mode_id(mode_id: str) -> str:
     return re.sub(r"\s+", " ", mode_id.replace("_", " ")).strip().title()
 
 
-def cups_media_for_sheet(sheet_mm: list[int] | tuple[int, ...] | None = None) -> str:
-    """CUPS media for the full print sheet. Selphy dye-subs typically only expose Postcard."""
-    del sheet_mm  # reserved for future size-specific mapping
-    return "Postcard"
+def _sheet_size(own: list[int] | None) -> list[int]:
+    """What is called 10 x 15 cm means the postcard paper, which is a little smaller."""
+    if not own or all(abs(a - b) <= 3 for a, b in zip(own, DEFAULT_SHEET_MM)):
+        return list(DEFAULT_SHEET_MM)
+    return list(own)
 
 
-def _infer_meta(mode_id: str, category: str, slots: list[Slot]) -> TemplateMeta:
-    count = len(slots)
-    sheet_mm = list(DEFAULT_SHEET_MM)
+def _make_meta(
+    mode_id: str, raw: dict, titles: dict[str, str], category: str, slots: int
+) -> TemplateMeta:
+    cups_media = (raw.get("cups_media") or "").strip()
+    # Half-strip / custom sizes are not usable on Selphy — force Postcard.
+    if not cups_media or cups_media.startswith("Custom.") or "h" in cups_media[1:]:
+        cups_media = DEFAULT_MEDIA
+    slot_mapping = list(raw.get("slot_mapping") or range(slots))
+    names = {"en": _title_from_mode_id(mode_id), **{k: v for k, v in titles.items() if v}}
+    # The first version left such files behind for the designs that are part of the program.
+    # Those have a title in each language.
+    if raw.get("name") and len(titles) < 2:
+        names = {"en": str(raw["name"])}
     return TemplateMeta(
-        name=_title_from_mode_id(mode_id),
-        capture_count=count,
-        slot_mapping=list(range(count)),
-        sheet_mm=sheet_mm,
-        cups_media=cups_media_for_sheet(sheet_mm),
+        names=names,
+        capture_count=int(raw.get("capture_count") or max(slot_mapping, default=-1) + 1),
+        slot_mapping=slot_mapping,
+        sheet_mm=_sheet_size(raw.get("sheet_mm")),
+        cups_media=cups_media,
         category=category,
     )
 
 
-def _meta_from_yaml(raw: dict, mode_id: str, category: str, slot_count: int) -> TemplateMeta:
-    sheet_mm = list(raw.get("sheet_mm", DEFAULT_SHEET_MM))
-    cups_media = (raw.get("cups_media") or "").strip()
-    # Half-strip / custom sizes are not usable on Selphy — force Postcard.
-    if not cups_media or cups_media in {
-        "w192h288",
-        "w288h192",
-        "Custom.100x150mm",
-        "Custom.150x100mm",
-    }:
-        cups_media = cups_media_for_sheet(sheet_mm)
-    slot_mapping = list(raw.get("slot_mapping") or range(slot_count))
-    return TemplateMeta(
-        name=raw.get("name", _title_from_mode_id(mode_id)),
-        capture_count=int(raw.get("capture_count") or max(slot_mapping, default=-1) + 1),
-        slot_mapping=slot_mapping,
-        sheet_mm=sheet_mm,
-        cups_media=cups_media,
-        category=raw.get("category") or category,
-    )
-
-
-def _resolve_template_path(template_dir: Path, mode_id: str) -> tuple[Path, str] | None:
-    png = template_dir / f"{mode_id}.png"
-    svg = template_dir / f"{mode_id}.svg"
-    if png.exists():
-        return png, "png"
-    if svg.exists():
-        return svg, "svg"
-    return None
+def _png_with_holes(image: Image.Image, slots: list[Slot]) -> np.ndarray:
+    """Premultiplied RGBA with the slots cut out. Grows the slots to the holes."""
+    rgba = np.array(image)
+    height, width = rgba.shape[:2]
+    rgba[slot_mask(rgba), 3] = 0
+    for slot in slots:
+        x0, y0 = max(0, int(slot.x) - _PNG_BLEED), max(0, int(slot.y) - _PNG_BLEED)
+        x1 = min(width, int(slot.x + slot.w) + _PNG_BLEED)
+        y1 = min(height, int(slot.y + slot.h) + _PNG_BLEED)
+        rgba[y0:y1, x0:x1, 3] = 0
+        slot.x, slot.y, slot.w, slot.h = x0, y0, x1 - x0, y1 - y0
+    alpha = cv2.merge((rgba[:, :, 3],) * 3)
+    rgba[:, :, :3] = cv2.multiply(rgba[:, :, :3].copy(), alpha, scale=1 / 255)
+    return rgba
 
 
 class TemplateRegistry:
     def __init__(self, cfg: dict) -> None:
         self._dir = resolve_templates_dir(cfg)
         self._cache: dict[str, TemplateSpec] = {}
+        self._overlays = _OverlayCache()
 
     def rescan(self) -> None:
         self._cache.clear()
+        self._overlays = _OverlayCache()
 
     def list_modes(self) -> list[TemplateSpec]:
         mode_ids: set[str] = set()
@@ -178,90 +238,58 @@ class TemplateRegistry:
             mode_id=mode_id,
             template_path=self._dir / f"{mode_id}.png",
             format="png",
-            meta=TemplateMeta(_title_from_mode_id(mode_id), 0, [], list(DEFAULT_SHEET_MM)),
+            meta=TemplateMeta(
+                {"en": _title_from_mode_id(mode_id)}, 0, [], list(DEFAULT_SHEET_MM)
+            ),
             valid=False,
             error=error,
         )
 
     def _read(self, mode_id: str) -> TemplateSpec:
-        resolved = _resolve_template_path(self._dir, mode_id)
-        meta_path = self._dir / f"{mode_id}.meta.yaml"
-        if resolved is None:
+        path = self._dir / f"{mode_id}.png"
+        if not path.exists():
+            path = path.with_suffix(".svg")
+        if not path.exists():
             return self._invalid(mode_id, "Missing template file (PNG or SVG)")
+        meta_path = self._dir / f"{mode_id}.meta.yaml"
+        raw = {}
+        if meta_path.exists():
+            raw = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
 
-        template_path, fmt = resolved
-        inferred = not meta_path.exists()
-
-        if fmt == "svg":
-            category = detect_svg_category(template_path)
-            slots = detect_svg_slots(template_path, column_first=(category == "strip"))
-            image = None
+        titles: dict[str, str] = {}
+        if path.suffix == ".svg":
+            svg = SvgDesign(path)
+            titles, size = svg.titles, svg.size
+            category = raw.get("category") or detect_category(size)
+            slots = svg.cut_slots(column_first=category == "strip")
+            art: SvgDesign | np.ndarray = svg
         else:
-            image = Image.open(template_path).convert("RGBA")
-            category = detect_category(image)
-            slots = detect_slots(image, column_first=(category == "strip"))
+            with Image.open(path) as file:
+                image = file.convert("RGBA")
+            size = image.size
+            category = raw.get("category") or detect_category(size)
+            slots = detect_slots(image, column_first=category == "strip")
+            art = _png_with_holes(image, slots)
 
-        if inferred:
-            meta = _infer_meta(mode_id, category, slots)
-            valid = len(slots) > 0
-            error = "" if valid else "No slots detected"
-            if valid:
-                log.info(
-                    "Template %s: inferred category=%s, %d slot(s)",
-                    mode_id,
-                    meta.category,
-                    len(slots),
-                )
-        else:
-            with meta_path.open(encoding="utf-8") as f:
-                raw = yaml.safe_load(f) or {}
-            if fmt == "svg" and not raw.get("category"):
-                category = detect_svg_category(template_path, sheet_mm=list(raw.get("sheet_mm", DEFAULT_SHEET_MM)))
-            elif fmt == "png" and not raw.get("category"):
-                category = detect_category(image, sheet_mm=list(raw.get("sheet_mm", DEFAULT_SHEET_MM)))
-            meta = _meta_from_yaml(raw, mode_id, category, len(slots))
-            if fmt == "svg":
-                slots = detect_svg_slots(template_path, column_first=(meta.category == "strip"))
-            else:
-                slots = detect_slots(image, column_first=(meta.category == "strip"))
-            valid = True
-            error = ""
-            if len(slots) != len(meta.slot_mapping):
-                valid = False
-                error = f"Expected {len(meta.slot_mapping)} slots, detected {len(slots)}"
-                log.warning("Template %s: %s", mode_id, error)
-            elif not slots:
-                valid = False
-                error = "No slots detected"
-
+        meta = _make_meta(mode_id, raw, titles, category, len(slots))
+        meta.look = raw.get("look") or getattr(art, "look", "")
+        error = ""
+        if not slots:
+            error = "No slots detected"
+        elif len(slots) != len(meta.slot_mapping):
+            error = f"Expected {len(meta.slot_mapping)} slots, detected {len(slots)}"
+        if error:
+            log.warning("Template %s: %s", mode_id, error)
         return TemplateSpec(
             mode_id=mode_id,
-            template_path=template_path,
-            format=fmt,
+            template_path=path,
+            format=path.suffix[1:],
             meta=meta,
+            size=size,
             slots=slots,
-            image=image,
-            valid=valid,
+            valid=not error,
             error=error,
-            inferred=inferred,
+            inferred=not meta_path.exists(),
+            _art=art,
+            _cache=self._overlays,
         )
-
-    def photo_count(self, mode_id: str) -> int:
-        return self.load(mode_id).capture_count
-
-    def sheet_size_px(self, mode_id: str, dpi: int = DEFAULT_DPI) -> tuple[int, int]:
-        spec = self.load(mode_id)
-        w_mm, h_mm = spec.meta.sheet_mm
-        return int(w_mm / 25.4 * dpi), int(h_mm / 25.4 * dpi)
-
-    def template_size_px(self, mode_id: str, dpi: int = DEFAULT_DPI) -> tuple[int, int]:
-        return self.load(mode_id).template_size_px(dpi)
-
-    def viewbox_size(self, mode_id: str) -> tuple[float, float]:
-        spec = self.load(mode_id)
-        if spec.format != "svg":
-            if spec.image:
-                return float(spec.image.width), float(spec.image.height)
-            return 0.0, 0.0
-        _, _, w, h = parse_viewbox(spec.template_path)
-        return w, h

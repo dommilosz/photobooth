@@ -1,4 +1,4 @@
-"""Host system helpers for Settings → System (IP, Wi-Fi, power)."""
+"""What the settings show and change outside the booth: network, power, health of the Pi."""
 
 from __future__ import annotations
 
@@ -10,8 +10,11 @@ import shutil
 import socket
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 log = logging.getLogger(__name__)
+
+_THERMAL = Path("/sys/class/thermal/thermal_zone0/temp")
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,47 @@ class NetworkStatus:
     wifi_device: str | None
     wifi_available: bool
     detail: str = ""
+
+
+@dataclass(frozen=True)
+class Health:
+    free_gb: float
+    total_gb: float
+    temperature: float | None  # °C
+    hot: bool  # the processor has been slowed down because of the heat
+    power: str  # fine | low | was_low | unknown
+
+
+def health(folder: Path) -> Health:
+    disk = shutil.disk_usage(folder)
+    flags = _throttled()
+    power = "unknown"
+    if flags is not None:
+        power = "low" if flags & 0x1 else "was_low" if flags & 0x10000 else "fine"
+    return Health(
+        free_gb=disk.free / 1e9,
+        total_gb=disk.total / 1e9,
+        temperature=_temperature(),
+        hot=bool(flags and flags & 0xC),
+        power=power,
+    )
+
+
+def _temperature() -> float | None:
+    try:
+        return int(_THERMAL.read_text().strip()) / 1000
+    except (OSError, ValueError):
+        return None
+
+
+def _throttled() -> int | None:
+    """Flags of the Raspberry Pi firmware: too little voltage, too hot, now or earlier."""
+    try:
+        answer = _run(["vcgencmd", "get_throttled"], timeout=3).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    found = re.search(r"throttled=0x([0-9a-f]+)", answer, re.I)
+    return int(found.group(1), 16) if found else None
 
 
 def _run(cmd: list[str], timeout: float = 20) -> subprocess.CompletedProcess[str]:

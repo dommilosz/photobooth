@@ -3,14 +3,13 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from photobooth.backends.upload import UploadBackend
+
 log = logging.getLogger(__name__)
 
 
-class MockUpload:
+class MockUpload(UploadBackend):
     live = False
-
-    def __init__(self, cfg: dict) -> None:
-        self._cfg = cfg
 
     def upload_session(self, session_id: str, files: dict[str, Path]) -> bool:
         for name, path in files.items():

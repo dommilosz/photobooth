@@ -54,9 +54,11 @@ def test_serial_lamp_commands(lamp, serial_flash):
     master, port = lamp
     flash = serial_flash(serial_port=port, power=80)
     assert received(master, b"D 0\n") == b"D 0\n"  # off at start, whatever happened before
-    flash.fire(warmup_ms=0, duration_ms=3000)
+    flash.on()
+    flash.set_power(30)  # with the slider in the settings
+    flash.on()
     flash.off()
-    assert received(master, b"D 80\nD 0\n") == b"D 80\nD 0\n"
+    assert received(master, b"D 80\nD 30\nD 0\n") == b"D 80\nD 30\nD 0\n"
 
 
 def test_lamp_goes_off_by_itself(lamp, serial_flash):
@@ -72,10 +74,10 @@ def test_lamp_may_be_plugged_in_later(lamp, serial_flash, tmp_path):
     link = tmp_path / "ttyLamp"
     flash = serial_flash(serial_port=str(link))
     with pytest.raises(OSError):
-        flash.fire(0, 100)
+        flash.on()
     flash.off()  # never raises: it also runs from timers and at exit
     link.symlink_to(port)
-    flash.fire(0, 3000)
+    flash.on()
     flash.off()
     assert received(master, b"D 100\nD 0\n") == b"D 100\nD 0\n"
 
@@ -92,7 +94,7 @@ def test_gpio_lamp(active_high):
         )
         pin = factory.pin(17)
         assert pin.state == (not active_high)
-        flash.fire(0, 3000)
+        flash.on()
         assert pin.state == active_high
         flash.off()
         assert pin.state == (not active_high)

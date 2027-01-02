@@ -18,12 +18,11 @@ def local_config_path() -> Path:
     return app_root() / "config" / "local.yaml"
 
 
-def templates_dir() -> Path:
-    return app_root() / "templates"
+def data_dir(cfg: dict, key: str) -> Path:
+    """Folder from the ``paths`` section: data_dir, prints_dir, sessions_dir, ..."""
+    return app_root() / (cfg.get("paths", {}).get(key) or f"data/{key[: -len('_dir')]}")
 
 
 def ensure_data_dirs(cfg: dict) -> None:
-    root = app_root()
     for key in ("data_dir", "prints_dir", "sessions_dir", "upload_queue_dir"):
-        rel = cfg.get("paths", {}).get(key, f"data/{key}")
-        (root / rel).mkdir(parents=True, exist_ok=True)
+        data_dir(cfg, key).mkdir(parents=True, exist_ok=True)

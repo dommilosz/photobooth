@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="591" height="1772" viewBox="0 0 591 1772">
+<title>Seventies</title>
+<title lang="pl">Lata 70.</title>
+<rect x="0" y="0" width="591" height="1772" fill="#F8E8CB"/>
+<path d="M10.5 -10V1396A165.5 165.5 0 0 0 176 1561.5H601" fill="none" stroke="#5A2A1C" stroke-width="21.8"/>
+<path d="M31.5 -10V1396A144.5 144.5 0 0 0 176 1540.5H601" fill="none" stroke="#B8432B" stroke-width="21.8"/>
+<path d="M52.5 -10V1396A123.5 123.5 0 0 0 176 1519.5H601" fill="none" stroke="#E97B2E" stroke-width="21.8"/>
+<path d="M73.5 -10V1396A102.5 102.5 0 0 0 176 1498.5H601" fill="none" stroke="#F4B740" stroke-width="21.8"/>
+<rect x="110" y="28" width="457" height="464" fill="#F8E8CB" rx="50"/>
+<rect x="122" y="40" width="433" height="440" fill="#88a201" rx="40"/>
+<rect x="110" y="498" width="457" height="464" fill="#F8E8CB" rx="50"/>
+<rect x="122" y="510" width="433" height="440" fill="#88a201" rx="40"/>
+<rect x="110" y="968" width="457" height="464" fill="#F8E8CB" rx="50"/>
+<rect x="122" y="980" width="433" height="440" fill="#88a201" rx="40"/>
+<text x="295.5" y="1666" font-family="Shrikhand" font-size="84" fill="#5A2A1C" text-anchor="middle" data-max-width="505" data-lines="2">{event}</text>
+<text x="295.5" y="1734" font-family="Rubik" font-size="27" font-weight="700" fill="#B8432B" text-anchor="middle" letter-spacing="3" data-max-width="480">{date}</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="591" height="1772" viewBox="0 0 591 1772">
+<title>Classic</title>
+<title lang="pl">Klasyczny</title>
+<rect x="0" y="0" width="591" height="1772" fill="#FFFDF8"/>
+<rect x="40" y="40" width="511" height="360" fill="#88a201"/>
+<rect x="40" y="418" width="511" height="360" fill="#88a201"/>
+<rect x="40" y="796" width="511" height="360" fill="#88a201"/>
+<rect x="40" y="1174" width="511" height="360" fill="#88a201"/>
+<text x="295.5" y="1624" font-family="Playfair Display" font-size="64" font-weight="700" fill="#2B2521" text-anchor="middle" data-max-width="500" data-lines="2">{event}</text>
+<line x1="130" y1="1668" x2="256" y2="1668" stroke="#B08D57" stroke-width="2"/>
+<line x1="335" y1="1668" x2="461" y2="1668" stroke="#B08D57" stroke-width="2"/>
+<path d="M295.5 1678.6C278.1 1667.4 284.1 1656 289.7 1657.2C293.1 1657.7 294.9 1660.1 295.5 1662.2C296.1 1660.1 297.9 1657.7 301.3 1657.2C306.9 1656 312.9 1667.4 295.5 1678.6Z" fill="#B08D57"/>
+<text x="295.5" y="1714" font-family="Rubik" font-size="22" font-weight="500" fill="#7A6E64" text-anchor="middle" letter-spacing="3" data-max-width="460">{date}</text>
+</svg>

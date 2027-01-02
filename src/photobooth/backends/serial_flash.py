@@ -18,6 +18,8 @@ class SerialFlash(TimedFlash):
     be plugged in late or replugged during an event.
     """
 
+    dimmable = True
+
     def __init__(self, cfg: dict) -> None:
         import serial
 
@@ -32,6 +34,9 @@ class SerialFlash(TimedFlash):
         self._ser_lock = threading.Lock()
         super().__init__(int(cfg.get("safety_ms", 5000)))
         self.off()
+
+    def set_power(self, percent: int) -> None:
+        self._power = max(0, int(percent))
 
     def _open(self) -> None:
         self._ser = self._serial.Serial(

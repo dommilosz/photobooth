@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1181" height="1772" viewBox="0 0 1181 1772">
+<title>Big and small</title>
+<title lang="pl">Duże i małe</title>
+<rect x="0" y="0" width="1181" height="1772" fill="#F9DDD3"/>
+<circle cx="1010" cy="1600" r="330" fill="#F5CBBE"/>
+<circle cx="150" cy="1690" r="190" fill="#F5CBBE"/>
+<rect x="48" y="48" width="1085" height="814" fill="#88a201" rx="12"/>
+<rect x="48" y="886" width="530" height="398" fill="#88a201" rx="12"/>
+<rect x="603" y="886" width="530" height="398" fill="#88a201" rx="12"/>
+<text x="590.5" y="1496" font-family="Playfair Display" font-size="190" font-weight="700" fill="#6A1B33" text-anchor="middle" data-max-width="1040" data-lines="2">{event}</text>
+<line x1="330" y1="1612" x2="500" y2="1612" stroke="#E88F7D" stroke-width="3"/>
+<line x1="681" y1="1612" x2="851" y2="1612" stroke="#E88F7D" stroke-width="3"/>
+<path d="M590.5 1629.6C561.5 1611 571.5 1592 580.9 1594C586.5 1594.8 589.5 1598.8 590.5 1602.4C591.5 1598.8 594.5 1594.8 600.1 1594C609.5 1592 619.5 1611 590.5 1629.6Z" fill="#E88F7D"/>
+<text x="590.5" y="1690" font-family="Rubik" font-size="44" font-weight="500" fill="#6A1B33" text-anchor="middle" letter-spacing="6" data-max-width="960">{date}</text>
+</svg>

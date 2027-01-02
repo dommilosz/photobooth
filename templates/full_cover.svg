@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1181" height="1772" viewBox="0 0 1181 1772">
+<title>Cover</title>
+<title lang="pl">Okładka</title>
+<defs>
+<linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0.62"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></linearGradient><linearGradient id="low" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.55" stop-color="#000000" stop-opacity="0.55"/><stop offset="1" stop-color="#000000" stop-opacity="0.8"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1181" height="1772" fill="#88a201"/>
+<rect x="0" y="0" width="1181" height="560" fill="url(#top)"/>
+<rect x="0" y="1020" width="1181" height="752" fill="url(#low)"/>
+<text x="590.5" y="312" font-family="Abril Fatface" font-size="232" fill="#FFFFFF" text-anchor="middle" data-max-width="1060" data-lines="2">{event}</text>
+<line x1="60" y1="74" x2="1121" y2="74" stroke="#FFFFFF" stroke-width="3"/>
+<text x="60" y="58" font-family="Rubik" font-size="26" font-weight="700" fill="#FFFFFF" letter-spacing="4" data-lang="en">THE PARTY ISSUE</text>
+<text x="1121" y="58" font-family="Rubik" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="end" letter-spacing="4" data-lang="en">SPECIAL EDITION</text>
+<text x="60" y="58" font-family="Rubik" font-size="26" font-weight="700" fill="#FFFFFF" letter-spacing="4" data-lang="pl">NUMER IMPREZOWY</text>
+<text x="1121" y="58" font-family="Rubik" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="end" letter-spacing="4" data-lang="pl">WYDANIE SPECJALNE</text>
+<text x="590.5" y="58" font-family="Rubik" font-size="26" font-weight="700" fill="#FFC53D" text-anchor="middle" letter-spacing="2" data-max-width="420">{date}</text>
+<g data-lang="en"><text x="60" y="1330" font-family="Abril Fatface" font-size="150" fill="#FFC53D" data-max-width="800">STARS</text>
+<text x="64" y="1392" font-family="Playfair Display" font-size="54" font-weight="700" fill="#FFFFFF" data-max-width="760">of the night</text>
+<rect x="64" y="1440" width="90" height="7" fill="#FF6B57"/>
+<text x="64" y="1512" font-family="Rubik" font-size="48" font-weight="800" fill="#FFFFFF" data-max-width="700">The dance floor</text>
+<text x="64" y="1562" font-family="Rubik" font-size="38" font-weight="400" fill="#FFFFFF" data-max-width="700">never stood a chance</text>
+<text x="64" y="1646" font-family="Rubik" font-size="48" font-weight="800" fill="#FFFFFF" data-max-width="700">Cake:</text>
+<text x="64" y="1696" font-family="Rubik" font-size="38" font-weight="400" fill="#FFFFFF" data-max-width="700">one slice is never enough</text></g>
+<g data-lang="pl"><text x="60" y="1330" font-family="Abril Fatface" font-size="150" fill="#FFC53D" data-max-width="800">GWIAZDY</text>
+<text x="64" y="1392" font-family="Playfair Display" font-size="54" font-weight="700" fill="#FFFFFF" data-max-width="760">wieczoru</text>
+<rect x="64" y="1440" width="90" height="7" fill="#FF6B57"/>
+<text x="64" y="1512" font-family="Rubik" font-size="48" font-weight="800" fill="#FFFFFF" data-max-width="700">Parkiet</text>
+<text x="64" y="1562" font-family="Rubik" font-size="38" font-weight="400" fill="#FFFFFF" data-max-width="700">nie miał szans</text>
+<text x="64" y="1646" font-family="Rubik" font-size="48" font-weight="800" fill="#FFFFFF" data-max-width="700">Tort:</text>
+<text x="64" y="1696" font-family="Rubik" font-size="38" font-weight="400" fill="#FFFFFF" data-max-width="700">jeden kawałek to za mało</text></g>
+<rect x="880" y="1560" width="241" height="142" fill="#FFFFFF" rx="4"/>
+<rect x="900" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="908" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="918" y="1576" width="6" height="86" fill="#111111"/>
+<rect x="928" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="934" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="944" y="1576" width="8" height="86" fill="#111111"/>
+<rect x="957" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="964" y="1576" width="8" height="86" fill="#111111"/>
+<rect x="977" y="1576" width="4" height="86" fill="#111111"/>
+<rect x="985" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="993" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="999" y="1576" width="4" height="86" fill="#111111"/>
+<rect x="1008" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="1015" y="1576" width="4" height="86" fill="#111111"/>
+<rect x="1024" y="1576" width="4" height="86" fill="#111111"/>
+<rect x="1031" y="1576" width="8" height="86" fill="#111111"/>
+<rect x="1044" y="1576" width="6" height="86" fill="#111111"/>
+<rect x="1054" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="1061" y="1576" width="6" height="86" fill="#111111"/>
+<rect x="1072" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="1080" y="1576" width="3" height="86" fill="#111111"/>
+<rect x="1088" y="1576" width="8" height="86" fill="#111111"/>
+<text x="1000" y="1690" font-family="Rubik" font-size="20" font-weight="500" fill="#111111" text-anchor="middle" letter-spacing="1" data-max-width="200">{date}</text>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1772" height="1181" viewBox="0 0 1772 1181">
+<title>Grid</title>
+<title lang="pl">Kratka</title>
+<rect x="0" y="0" width="1772" height="1181" fill="#FFFFFF"/>
+<rect x="44" y="44" width="830" height="484" fill="#88a201" rx="10"/>
+<rect x="898" y="44" width="830" height="484" fill="#88a201" rx="10"/>
+<rect x="44" y="552" width="830" height="484" fill="#88a201" rx="10"/>
+<rect x="898" y="552" width="830" height="484" fill="#88a201" rx="10"/>
+<circle cx="886" cy="540" r="92" fill="#FFFFFF"/>
+<circle cx="886" cy="540" r="78" fill="#FF6B57"/>
+<circle cx="886" cy="540" r="68" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M886 571.3C841 542.5 856.5 513 871.1 516.1C879.8 517.3 884.5 523.5 886 529.1C887.5 523.5 892.2 517.3 900.9 516.1C915.5 513 931 542.5 886 571.3Z" fill="#FFFFFF"/>
+<text x="48" y="1122" font-family="Rubik" font-size="76" font-weight="800" fill="#1F1B18" data-max-width="1120">{event}</text>
+<text x="1724" y="1118" font-family="Rubik" font-size="38" font-weight="500" fill="#8A7F75" text-anchor="end" data-max-width="480">{date}</text>
+</svg>

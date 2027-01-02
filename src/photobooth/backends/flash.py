@@ -4,21 +4,21 @@ import atexit
 import logging
 import sys
 import threading
-import time
 from abc import ABC, abstractmethod
 
 log = logging.getLogger(__name__)
 
 
 class FlashBackend(ABC):
-    live: bool = True
+    live: bool = True  # False for a lamp that is switched off or not there
+    dimmable: bool = False
 
-    def on(self, safety_ms: int | None = None) -> None:
-        """Turn lamp on (optional safety auto-off)."""
+    def set_power(self, percent: int) -> None:
+        """Brightness from now on, for lamps that can be dimmed."""
 
     @abstractmethod
-    def fire(self, warmup_ms: int, duration_ms: int) -> None:
-        """Turn on flash, wait warmup; caller captures, then should call off()."""
+    def on(self, safety_ms: int | None = None) -> None:
+        """Turn the lamp on. It goes off by itself after a while."""
 
     @abstractmethod
     def test_pulse(self, ms: int) -> None:
@@ -56,16 +56,6 @@ class TimedFlash(FlashBackend):
             self._timer.daemon = True
             self._timer.start()
             self._switch(True)
-
-    def fire(self, warmup_ms: int, duration_ms: int) -> None:
-        """Turn on, wait warmup; caller should capture then call off().
-
-        duration_ms is used as a safety timeout (lamp auto-off), not as a fixed
-        flash pulse length — USB still capture is often slower than a short pulse.
-        """
-        self.on(safety_ms=max(int(duration_ms), int(warmup_ms) + 1500, self._safety_ms))
-        if warmup_ms > 0:
-            time.sleep(warmup_ms / 1000.0)
 
     def test_pulse(self, ms: int) -> None:
         self.on(safety_ms=ms)

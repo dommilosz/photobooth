@@ -1,11 +1,15 @@
 # Example settings for the hardware in docs/electronics.md. Copy this file to
 # config/local.yaml and change what differs. Everything that is not here comes from
-# config/default.yaml, and Save in Settings writes the full set to local.yaml.
+# config/default.yaml. The settings on the screen are kept in local.yaml too, without the
+# comments.
 event_name: My party
 settings_pin: '2580'         # digits only; choose your own, because this one is public
 
+ui:
+  language: en               # en or pl, for the screens and the words on the prints
+
 camera:
-  device: auto               # tries every camera until one works
+  device: auto               # the first USB webcam that works
   # mirror_still: false      # photos as others see you, so that text reads normally
 
 flash:
@@ -21,3 +25,4 @@ upload:
   enabled: false             # true once share_url is set, see docs/nextcloud-setup.md
   share_url: ''
   password: ''
+  # guest_url: https://cloud.example.com/s/...?dir=/{session}   # QR code for the guests

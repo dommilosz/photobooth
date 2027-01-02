@@ -49,3 +49,31 @@ def test_output_is_read_in_english(monkeypatch):
     monkeypatch.setattr(system_ctl.subprocess, "run", lambda cmd, **kw: seen.update(kw))
     system_ctl._run(["nmcli"])
     assert seen["env"]["LC_ALL"] == "C.UTF-8"
+
+
+@pytest.mark.parametrize(
+    "answer, power, hot",
+    [
+        ("throttled=0x0", "fine", False),
+        ("throttled=0x50005", "low", True),  # too little voltage and too hot, right now
+        ("throttled=0x50000", "was_low", False),
+        ("throttled=0xe0008", "fine", True),
+        ("error=1", "unknown", False),
+    ],
+)
+def test_health(tmp_path, monkeypatch, answer, power, hot):
+    (tmp_path / "temp").write_text("71250\n")
+    monkeypatch.setattr(system_ctl, "_THERMAL", tmp_path / "temp")
+    monkeypatch.setattr(
+        system_ctl, "_run", lambda cmd, timeout: subprocess.CompletedProcess(cmd, 0, answer, "")
+    )
+    health = system_ctl.health(tmp_path)
+    assert (health.power, health.hot, health.temperature) == (power, hot, 71.25)
+    assert 0 < health.free_gb <= health.total_gb
+
+
+def test_health_of_another_computer(tmp_path, monkeypatch):
+    monkeypatch.setattr(system_ctl, "_THERMAL", tmp_path / "missing")
+    monkeypatch.setenv("PATH", str(tmp_path))  # no vcgencmd
+    health = system_ctl.health(tmp_path)
+    assert (health.power, health.hot, health.temperature) == ("unknown", False, None)
