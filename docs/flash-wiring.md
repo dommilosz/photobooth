@@ -1,4 +1,6 @@
-# Flash lamp wiring
+# Flash lamp
+
+How the program talks to the lamp. The circuits and cables are in [electronics.md](electronics.md).
 
 Put your settings in `config/local.yaml`, so that `git pull` does not touch them.
 
@@ -19,7 +21,8 @@ flash:
 
 ## USB serial controller
 
-The lamp hangs on a USB serial device, such as a Raspberry Pi Pico. The booth sends ASCII lines:
+The lamp hangs on a USB serial device, such as a Raspberry Pi Pico with the
+[program from this repository](../firmware/lamp-controller/README.md). The booth sends ASCII lines:
 
 - On: `D <power>\n` (e.g. `D 100\n`)
 - Off: `D 0\n`

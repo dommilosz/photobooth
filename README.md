@@ -1,11 +1,27 @@
 # Photobooth
 
-Touch-screen photobooth for a Raspberry Pi: USB webcam, flash lamp, printed photo strips on a
-Canon SELPHY and upload to Nextcloud. It runs full screen without a desktop.
+A photobooth that you can build yourself: guests tap the screen, a webcam with a lamp takes the photos, and a Canon SELPHY
+prints them as a strip. Photos also go to Nextcloud. Everything sits in a wooden box on the table.
 
-Used on a Raspberry Pi 4B with a 7" 1024×600 HDMI touch screen, a USB webcam, a USB lamp
-controller and a Canon SELPHY CP1300. The small preview and MJPEG capture were chosen for a
-Pi Zero 2W, which needs a powered USB hub.
+![The photobooth, picture of the 3D model](enclosure/images/front.jpg)
+
+The booth has a Raspberry Pi 4B, a 7" 1024×600 HDMI touch screen, a USB webcam, an LED lamp behind a Raspberry Pi Pico and a
+Canon SELPHY CP1500. The program runs full screen without a desktop. It also runs with a CP1300 and other SELPHY printers, and
+with a lamp on a GPIO pin.
+
+## What is in this repository
+
+| Folder | What you find there |
+| --- | --- |
+| [docs/build-from-scratch.md](docs/build-from-scratch.md) | **Start here to build a booth.** The order of work, and what is missing |
+| [src/](src), [config/](config), [templates/](templates), [scripts/](scripts), [systemd/](systemd), [tests/](tests) | The program on the Raspberry Pi, with its installer and tests |
+| [enclosure/](enclosure/README.md) | The box: Fusion model, model with printer mounts, print files, drilling plan, instructions with pictures |
+| [firmware/lamp-controller/](firmware/lamp-controller/README.md) | A program for the Pico that switches the lamp |
+| [docs/](docs) | Guides for electronics, printer, lamp, upload and templates |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
+
+The program passes its tests without hardware. The enclosure with the printer mounts has not been built yet: read its
+[safety section](enclosure/README.md#safety) first.
 
 ## Install on a Raspberry Pi
 
@@ -15,10 +31,13 @@ cd /opt/photobooth
 ./scripts/install.sh       # as the user that will run the booth, not as root
 ```
 
+Until this branch is merged into `master`, clone it with `-b claude/full-photobooth-project`.
+
 The script installs the packages, gives that user access to the camera, lamp, printer and Wi-Fi,
 and prepares the systemd service. Then:
 
-1. Add the printer: [docs/printer-setup.md](docs/printer-setup.md).
+1. Add the printer: [docs/printer-setup.md](docs/printer-setup.md). A SELPHY CP1500 needs
+   `./scripts/install-gutenprint.sh` first.
 2. Restart the Pi once, so the new permissions apply.
 3. Start the booth now and at every boot: `sudo systemctl enable --now photobooth`.
 
@@ -39,6 +58,7 @@ older `chmod +x`. `git checkout -- scripts` clears them.
 ## Configuration
 
 - `config/default.yaml` — shipped defaults, with a comment on each less obvious setting
+- `config/local.example.yaml` — example for a booth with the hardware above, to copy to `config/local.yaml`
 - `config/local.yaml` — **your machine's settings**. Ignored by git, wins over the defaults, and is
   written by **Save** in Settings. It may hold just the values that differ:
 
@@ -73,9 +93,11 @@ Every photo and sheet also stays on the card, in `data/sessions/` and `data/prin
 
 ## More
 
+- [Build a booth from scratch](docs/build-from-scratch.md)
+- [Electronics](docs/electronics.md) — what is connected to what, lamp controller
 - [Print templates](docs/templates.md) — four are included, your own are a PNG or SVG file each
 - [Printer](docs/printer-setup.md)
-- [Flash lamp](docs/flash-wiring.md)
+- [Flash lamp](docs/flash-wiring.md) — settings and timing
 - [Nextcloud](docs/nextcloud-setup.md)
 - [Checklist before an event](docs/hardware-checklist.md)
 

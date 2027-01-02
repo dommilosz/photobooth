@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+import yaml
 
 from photobooth import config
 from photobooth.compose.template_registry import TemplateRegistry
@@ -26,9 +29,9 @@ def test_saving_keeps_polish_letters_and_leaves_defaults_alone(files):
     default, local = files
     before = default.read_text()
     cfg = config.load_config()
-    cfg["event_name"] = "Ślub Zosi i Łukasza"
+    cfg["event_name"] = "Wedding of Zoś and Łukasz"
     config.save_config(cfg)
-    assert config.load_config()["event_name"] == "Ślub Zosi i Łukasza"
+    assert config.load_config()["event_name"] == "Wedding of Zoś and Łukasz"
     assert default.read_text() == before
     assert not local.with_name("local.yaml.tmp").exists()
 
@@ -50,3 +53,16 @@ def test_settings_pin(value, pin):
 
 def test_shipped_default_layout_exists(cfg):
     assert TemplateRegistry(cfg).load(cfg["layout"]["mode"]).valid
+
+
+def test_example_settings_only_use_known_names():
+    def names(values, before=""):
+        for name, value in values.items():
+            yield before + name
+            if isinstance(value, dict):
+                yield from names(value, f"{before}{name}.")
+
+    folder = Path(__file__).parents[1] / "config"
+    defaults = yaml.safe_load((folder / "default.yaml").read_text(encoding="utf-8"))
+    example = yaml.safe_load((folder / "local.example.yaml").read_text(encoding="utf-8"))
+    assert set(names(example)) <= set(names(defaults))

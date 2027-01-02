@@ -91,9 +91,9 @@ def test_each_session_gets_its_own_folder(cfg, server, upload, photo, upload_onl
 
 
 def test_event_name_with_polish_letters(server, upload, photo):
-    assert upload.upload_session("Ślub_Łukasza", {"sheet.jpg": photo()})
-    assert list(server.files) == ["Ślub_Łukasza/sheet.jpg"]
-    assert server.nicknames == {"Ślub_Łukasza"}
+    assert upload.upload_session("Łukasz_wedding", {"sheet.jpg": photo()})
+    assert list(server.files) == ["Łukasz_wedding/sheet.jpg"]
+    assert server.nicknames == {"Łukasz_wedding"}
 
 
 def test_photos_wait_on_disk_until_the_network_is_back(cfg, server, photo):

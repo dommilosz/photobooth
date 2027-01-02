@@ -222,10 +222,10 @@ def test_settings_stay_out_of_reach_during_a_session(booth):
 
 def test_saved_settings_reach_the_file(booth, tmp_path):
     booth.click("Settings", *"1234")
-    booth.window._event_edit.setText("Urodziny Łucji")
+    booth.window._event_edit.setText("Łucja's birthday")
     booth.click("Save")
-    assert load_config(tmp_path / "local.yaml")["event_name"] == "Urodziny Łucji"
-    assert booth.window._event_label.text() == "Urodziny Łucji"
+    assert load_config(tmp_path / "local.yaml")["event_name"] == "Łucja's birthday"
+    assert booth.window._event_label.text() == "Łucja's birthday"
 
 
 def test_closing_keeps_edits_made_by_hand(booth, tmp_path):
@@ -244,7 +244,7 @@ def test_failing_upload_test_is_shown(booth):
 def test_session_id_is_unique(tmp_path):
     ids = set()
     for _ in range(3):
-        session_id = make_session_id("Ślub / Ola & Jan", tmp_path)
+        session_id = make_session_id("Łódź / Ola & Jan", tmp_path)
         (tmp_path / session_id).mkdir()
         ids.add(session_id)
     assert len(ids) == 3
