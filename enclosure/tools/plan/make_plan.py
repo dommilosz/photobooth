@@ -48,7 +48,8 @@ def items(xs, tag="ol", cls="", start=None):
 def card(title, view, drawing, notes):
     """One board. data-image is the name of the picture that to_pdf.js saves for the assembly guide."""
     image = f"plan-{title.lower().replace(' ', '-')}"
-    return f'<section data-image="{image}"><header><h2>{title}</h2><p>{view}</p></header>{drawing.svg()}{items(notes)}</section>'
+    return (f'<section><header><h2>{title}</h2><p>{view}</p></header>'
+            f'<div data-image="{image}" style="display:grid;justify-items:center">{drawing.svg()}</div>{items(notes)}</section>')
 
 
 def pair(left, right, n):

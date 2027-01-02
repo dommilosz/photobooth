@@ -71,7 +71,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Front
 
-![Front board](images/plan-front.png)
+<img src="images/plan-front.png" alt="Front board" width="460">
 
 - Corners: jig, letter A, with the depth stop.
 - Two holes in the middle: 27 mm from the side edge, 220 mm from the bottom.
@@ -80,7 +80,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Back
 
-![Back board](images/plan-back.png)
+<img src="images/plan-back.png" alt="Back board" width="460">
 
 - Corners: jig, letter A, right through, without the depth stop.
 - Fan: a circle Ø60 in the middle of the width, centre 325 mm from the bottom, and two holes 39 mm to the left and right of its
@@ -91,7 +91,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Left side
 
-![Left board](images/plan-left-side.png)
+<img src="images/plan-left-side.png" alt="Left board" width="440">
 
 - Corners: jig, letter B.
 - Window 148 × 46: 41.5 mm from the front edge, 10.5 mm from the back edge, 28.5 mm from the bottom.
@@ -101,7 +101,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Right side
 
-![Right board](images/plan-right-side.png)
+<img src="images/plan-right-side.png" alt="Right board" width="440">
 
 - Corners: jig, letter B.
 - Window: same as in the left side.
@@ -112,7 +112,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Bottom
 
-![Bottom board](images/plan-bottom.png)
+<img src="images/plan-bottom.png" alt="Bottom board" width="500">
 
 - Everything right through. Corners: jig, letter C.
 - Printer rails: 62 mm from the left and 83 mm from the right edge, 34 mm from the front and 25.5 mm from the back.
@@ -120,7 +120,7 @@ on the outside. Every drawing shows the board from the inside of the box.
 
 ### Top
 
-![Top board](images/plan-top.png)
+<img src="images/plan-top.png" alt="Top board" width="500">
 
 - Corners: jig, letter C, with the depth stop.
 - Cable clips: 90 mm from the left and from the right edge, 75 mm from the back.
@@ -152,7 +152,7 @@ The underside of the bottom board does not show, so its edges are enough.
 If your front board already carries the electronics, it only needs the six new holes from section 2. Otherwise cut and drill it
 first:
 
-![Front board from a plain sheet](images/plan-front-from-a-plain-sheet.png)
+<img src="images/plan-front-from-a-plain-sheet.png" alt="Front board from a plain sheet" width="560">
 
 | No. | What it holds | From the left | From the bottom | Ø4 mm |
 | --- | --- | --- | --- | --- |
@@ -190,7 +190,7 @@ Lay the board on a towel, foil side down. Put a drop of epoxy into the hole and 
 board. Do not use the soldering iron here, because it scorches MDF. Front 6, left side 10, right side 11, top 6, and two more
 in the front if it is new. Keep the glue out of the thread and let it harden before you drive a screw.
 
-![Inserts in the boards](images/step-02.jpg)
+<img src="images/step-02.jpg" alt="Inserts in the boards" width="860">
 
 ### Step 3. Melt inserts into six corner blocks
 
@@ -203,7 +203,7 @@ Light pressure, no hurry, window open. The insert ends up flush with the surface
 - The two top rear blocks: one insert, in the back.
 - The other four blocks get none.
 
-![Inserts in the corner blocks](images/step-03.jpg)
+<img src="images/step-03.jpg" alt="Inserts in the corner blocks" width="660">
 
 ### Step 4. Melt inserts into the other prints
 
@@ -213,7 +213,7 @@ Light pressure, no hurry, window open. The insert ends up flush with the surface
 - Frames: four in each, from inside.
 - Grille: two in the ears and four in the posts for the fan.
 
-![Inserts in the other prints](images/step-04.jpg)
+<img src="images/step-04.jpg" alt="Inserts in the other prints" width="660">
 
 ### Step 5. Melt the screws into the knobs
 
@@ -228,7 +228,7 @@ Heat the head of the screw and press it straight to the bottom of the knob. Let 
 Each screw goes through a block into the insert in the board. Keep the blocks flush with the edges of the board. Turn them so
 that their own inserts face the bottom of the box and the back.
 
-![Corner blocks on the left side](images/step-06.jpg)
+<img src="images/step-06.jpg" alt="Corner blocks on the left side" width="660">
 
 ### Step 7. Screw the blocks to the right side
 
@@ -243,7 +243,7 @@ The same again, as a mirror image.
 Put the frame with the KEEP CLEAR label into the window from outside, and pass the tunnel through it from inside. The four
 screws from inside clamp the board between them.
 
-![Left frame and tunnel](images/step-08.jpg)
+<img src="images/step-08.jpg" alt="Left frame and tunnel" width="660">
 
 ### Step 9. Fit the strap blocks and the clip
 
@@ -252,7 +252,7 @@ screws from inside clamp the board between them.
 Each block sits on one screw, its tunnel level. Leave the clip loose for now. Thread the straps through the blocks now,
 because you cannot reach them later.
 
-![Strap blocks and clip](images/step-09.jpg)
+<img src="images/step-09.jpg" alt="Strap blocks and clip" width="660">
 
 ### Step 10. Fit the frame and the pocket on the right
 
@@ -261,7 +261,7 @@ because you cannot reach them later.
 The frame goes in from outside, the pocket from inside with its hooks at the top. Four screws go into the frame and two above
 the window into the board.
 
-![Right frame and tray pocket](images/step-10.jpg)
+<img src="images/step-10.jpg" alt="Right frame and tray pocket" width="660">
 
 ### Step 11. Fit the comb and the reels
 
@@ -269,7 +269,7 @@ the window into the board.
 
 The comb sits on two M3 × 8 screws, its slots towards the middle of the box. Each reel sits on one M3 × 16 screw.
 
-![Comb and reels](images/step-11.jpg)
+<img src="images/step-11.jpg" alt="Comb and reels" width="660">
 
 ### Step 12. Screw the rails to the bottom board
 
@@ -277,7 +277,7 @@ The comb sits on two M3 × 8 screws, its slots towards the middle of the box. Ea
 
 Drive the screws from below. The posts of the rails end up nearer the left side, and the taller one is at the back.
 
-![Rails on the bottom board](images/step-12.jpg)
+<img src="images/step-12.jpg" alt="Rails on the bottom board" width="660">
 
 ### Step 13. Clamp the cord of the power strip to the rail
 
@@ -287,7 +287,7 @@ Drive the screws from below. The posts of the rails end up nearer the left side,
 the post. Leave 20 cm between the clamp and the strip. Tighten the two screws in turns until the cord no longer slides, but do
 not crush its insulation. Put a cable tie on the cord just above the clamp, because PLA relaxes over time. Pull hard to check.
 
-![Cord clamp](images/step-13.jpg)
+<img src="images/step-13.jpg" alt="Cord clamp" width="660">
 
 ### Step 14. Join the sides to the front
 
@@ -296,7 +296,7 @@ not crush its insulation. Put a cable tie on the cord just above the clamp, beca
 Put the electronics back on the front board. Lay it on two books, so that the screen does not touch the table, and stand both
 sides on it. Drive six screws from inside, through the blocks.
 
-![Sides on the front board](images/step-14.jpg)
+<img src="images/step-14.jpg" alt="Sides on the front board" width="660">
 
 ### Step 15. Fit the bottom together with the feet
 
@@ -305,7 +305,7 @@ sides on it. Drive six screws from inside, through the blocks.
 The front is still lying on the books. Lower the bottom board onto the bottom edges of the sides until the rails are inside the
 box. Drive the screws through the feet into the bottom blocks. Leave the cord loose on the left, at the back.
 
-![Bottom board and feet](images/step-15.jpg)
+<img src="images/step-15.jpg" alt="Bottom board and feet" width="660">
 
 ### Step 16. Screw on the top from inside
 
@@ -314,7 +314,7 @@ box. Drive the screws through the feet into the bottom blocks. Leave the cord lo
 Drive the screws through the top blocks. The board sticks out by 1 mm at the front and at the back, because the MDF is 9 mm and
 not 10. Now go round and tighten all the screws, with care.
 
-![Top board](images/step-16.jpg)
+<img src="images/step-16.jpg" alt="Top board" width="660">
 
 ### Step 17. Strap in the power strip and the supplies
 
@@ -322,7 +322,7 @@ Stand the box on its feet. The printer supply goes nearer the front and the powe
 middle. Leave a gap between the supplies, because they get warm, and never wrap anything round them. Keep the plug of the
 strip out of the wall socket for now.
 
-![Power strip and supplies](images/step-17.jpg)
+<img src="images/step-17.jpg" alt="Power strip and supplies" width="660">
 
 ### Step 18. Run the cables
 
@@ -336,7 +336,7 @@ lists every cable.
 - Press HDMI and USB into the comb and wind the spare length onto the reels.
 - Keep the space behind the printer, bottom left, empty for the paper.
 
-![Cables](images/step-18.jpg)
+<img src="images/step-18.jpg" alt="Cables" width="860">
 
 ### Step 19. Connect the printer and slide it in
 
@@ -344,7 +344,7 @@ Open the front cover of the printer. Plug in power and USB first, because you ca
 the rails from the back of the box, its front facing right, and slide it under the hooks until it meets the front rail. If it
 can move forwards, stick 3 mm felt on the end of the roof of the pocket.
 
-![Printer on its rails](images/step-19.jpg)
+<img src="images/step-19.jpg" alt="Printer on its rails" width="660">
 
 ### Step 20. Fit the grille and the fan
 
@@ -353,7 +353,7 @@ can move forwards, stick 3 mm felt on the end of the roof of the pocket.
 The grille goes on the inside of the back board, its posts inwards. The fan goes on the posts with its arrow towards the board,
 because it blows outwards. Check the voltage before you connect it: [docs/electronics.md](../docs/electronics.md#fan).
 
-![Grille and fan](images/step-20.jpg)
+<img src="images/step-20.jpg" alt="Grille and fan" width="660">
 
 ### Step 21. Put the back on, finger-tight
 
@@ -365,7 +365,7 @@ unplugged. The printer is switched on with a finger through the round hole.
 **From now on pull the plug out of the wall before you take the back off.** Do not tilt the booth without its back, because the
 printer slides out.
 
-![Back board](images/step-21.jpg)
+<img src="images/step-21.jpg" alt="Back board" width="660">
 
 ### Step 22. Load paper into the tray
 
@@ -373,7 +373,7 @@ Open the outer cover of the tray, then the inner one. If there is an adapter for
 [at most 18 sheets, glossy side up](https://cam.start.canon/en/P001/manual/html/UG-01_Preparations_0030.html), and close the
 inner cover until it clicks. The outer cover stays open.
 
-![Paper in the tray](images/step-22.jpg)
+<img src="images/step-22.jpg" alt="Paper in the tray" width="660">
 
 ### Step 23. Push the tray in and print a test
 
@@ -383,14 +383,14 @@ out on the left a few times and goes back in. Do not touch it. The finished phot
 Keep about 25 cm free on the right, and 10 cm on the left and at the back. Turn off auto power-off in the settings of the
 printer.
 
-![Tray in the printer](images/step-23.jpg)
+<img src="images/step-23.jpg" alt="Tray in the printer" width="660">
 
 ### Step 24. Tie the booth to the table
 
 Place it so that the tray does not stick out beyond the table. Pass the rope through the two holes in the bottom and tie it to
 a table leg or a crossbar, with no more than 1 cm of slack. Tape the power cord to the floor. Never put drinks on the booth.
 
-![Rope through the bottom](images/step-24.jpg)
+<img src="images/step-24.jpg" alt="Rope through the bottom" width="660">
 
 Then go through the [checklist before an event](../docs/hardware-checklist.md).
 
