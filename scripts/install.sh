@@ -13,8 +13,8 @@ fi
 
 packages=(
   python3 python3-opencv python3-pyqt5 python3-pyqt5.qtsvg python3-pil
-  python3-yaml python3-requests python3-gpiozero python3-numpy python3-serial
-  cups libcups2-dev v4l-utils network-manager
+  python3-yaml python3-requests python3-gpiozero python3-lgpio python3-numpy python3-serial
+  cups v4l-utils network-manager
 )
 # The package would overwrite the newer driver from install-gutenprint.sh (CP1500).
 if [[ ! -e /usr/local/lib/libgutenprint.so.9 ]]; then
@@ -28,7 +28,6 @@ sudo apt-get install -y "${packages[@]}"
 if ! sudo -u "$KIOSK_USER" test -w "$ROOT"; then
   sudo chown -R "$KIOSK_USER:" "$ROOT"
 fi
-sudo -u "$KIOSK_USER" python3 "$ROOT/scripts/generate_default_templates.py"
 
 # Webcam, screen and touch, lamp (USB serial or GPIO), Wi-Fi, printer queue
 for group in video render input dialout gpio netdev lpadmin; do
@@ -63,6 +62,14 @@ polkit.addRule(function(action, subject) {
 });
 RULES
   sudo install -m 644 "$TMP/polkit" /etc/polkit-1/rules.d/50-photobooth-wifi.rules
+fi
+
+# The Gutenprint driver of a SELPHY calls a sheet printed when it has only just begun.
+# With this it waits for the end, and the booth can print a sheet again that got stuck.
+CUPS_FILES=/etc/cups/cups-files.conf
+if [[ -e "$CUPS_FILES" ]] && ! sudo grep -q '^SetEnv FAST_RETURN' "$CUPS_FILES"; then
+  printf '\n# photobooth\nSetEnv FAST_RETURN 0\n' | sudo tee -a "$CUPS_FILES" >/dev/null
+  sudo systemctl restart cups
 fi
 
 sed -e "s|/opt/photobooth|$ROOT|g" -e "s|^User=.*|User=$KIOSK_USER|" \

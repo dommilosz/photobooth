@@ -2,19 +2,28 @@
 [Unit]
 Description=Photobooth kiosk
 Wants=cups.service
-After=network.target cups.service
+After=cups.service
+# Never give up, however often the start fails: the screen or a cable may come later.
+StartLimitIntervalSec=0
 
 [Service]
-Type=simple
+# The booth says when it is ready, and then once a second that its screen still reacts.
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=90
+WatchdogSec=30
 User=pi
 WorkingDirectory=/opt/photobooth
 Environment=QT_QPA_PLATFORM=eglfs
-Environment=QT_QPA_EGLFS_HIDECURSOR=1
-Environment=PYTHONPATH=/opt/photobooth/src
 ExecStart=/bin/bash /opt/photobooth/scripts/photobooth-launch.sh
 Restart=always
 RestartSec=3
+# "Close the booth" in the settings: stays closed until the next start of the Pi.
+RestartPreventExitStatus=10
+SuccessExitStatus=10
 TimeoutStopSec=20
+# Guests notice when the picture stutters, the printer driver has time.
+Nice=-5
 
 [Install]
 WantedBy=multi-user.target
