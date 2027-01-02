@@ -60,7 +60,7 @@ PARTS = [
     ("screen-bezel", "PhotoBooth Screen holder", 1, BEZEL, "-y", "#26272a"),
     ("screen-back-plate", "Screen Backpanel", 2, STAY, "-y", "#26272a"),
     ("camera-and-lamp-holder", "Camera_holder", 1, CAMERA, "-y", "#f3f2ec"),
-    ("lamp-plate", "Camera_holder", 2, CAMERA, "-y", "#f3f2ec"),
+    ("lamp-plate", "Camera_holder", 2, CAMERA, "+y", "#f3f2ec"),
     ("lamp-controller-holder", "Flash Controller", 3, STAY, "-y", "#26272a"),
     ("raspberry-pi-mount", "Pi Mount", 2, STAY, "+z", "#26272a"),
     ("board-front", "Casing", 10, STAY, None, "#c9a77c"),
@@ -314,7 +314,8 @@ def volume(shape):
 
 def on_bed(shape, side):
     """Lay the part on that side of it, in the middle of the plate."""
-    turn = {"-y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "+z": ((1, 0, 0), (0, -1, 0), (0, 0, -1))}[side]
+    turn = {"-y": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "+y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
+            "+z": ((1, 0, 0), (0, -1, 0), (0, 0, -1))}[side]
     lying = moved(shape, [(*row, 0) for row in turn])
     low, high = box(lying)
     return moved(lying, ((1, 0, 0, -(low[0] + high[0]) / 2), (0, 1, 0, -(low[1] + high[1]) / 2), (0, 0, 1, -low[2])))

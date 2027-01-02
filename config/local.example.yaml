@@ -1,0 +1,23 @@
+# Example settings for the hardware in docs/electronics.md. Copy this file to
+# config/local.yaml and change what differs. Everything that is not here comes from
+# config/default.yaml, and Save in Settings writes the full set to local.yaml.
+event_name: My party
+settings_pin: '2580'         # digits only; choose your own, because this one is public
+
+camera:
+  device: auto               # tries every camera until one works
+  # mirror_still: false      # photos as others see you, so that text reads normally
+
+flash:
+  backend: serial
+  # ls -l /dev/serial/by-id/ shows the name on your booth
+  serial_port: /dev/serial/by-id/usb-MicroPython_Board_in_FS_mode_0000000000000000-if00
+  power: 100
+
+print:
+  cups_queue: Canon_SELPHY_CP1300   # the name given with lpadmin -p, also for a CP1500
+
+upload:
+  enabled: false             # true once share_url is set, see docs/nextcloud-setup.md
+  share_url: ''
+  password: ''
